@@ -25,7 +25,19 @@ HOOK = {"font": "Poppins ExtraBold", "size": 96, "ink": "14100E", "box": "FFFFFF
 # Urdu and Hindi in their own script: drawn with these whatever the style's font (its letters are Latin only), a
 # whole line at a time so the caption engine joins the letters and runs Urdu right to left
 SCRIPT_FONTS = {"ur": ("Noto Nastaliq Urdu", "NotoNastaliqUrdu-Bold.ttf", 1.3), "hi": ("Noto Sans Devanagari", "NotoSansDevanagari-Bold.ttf", 1.05)}
-FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()}}
+# The caption fonts have Latin letters only. Text in Cyrillic (Russian, Ukrainian) is drawn in a font of the same feel
+# that has them: Oswald for the tall narrow ones, Montserrat for the rest. Latin text never changes font.
+CYRILLIC_FONTS = {"Montserrat ExtraBold": "Montserrat-ExtraBold.ttf", "Oswald Bold": "Oswald-Bold.ttf"}
+CYRILLIC_TWIN = {"Anton": "Oswald Bold", "Bebas Neue": "Oswald Bold"}
+_CYRILLIC = re.compile(r"[Ѐ-ӿ]")
+FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()}, **CYRILLIC_FONTS}
+
+
+def cyrillic_twin(font: str, *texts) -> str:
+    """The font to draw these words in: the one asked for, or its Cyrillic twin when any of them is in Cyrillic."""
+    if font in CYRILLIC_FONTS or not any(_CYRILLIC.search(str(t or "")) for t in texts):
+        return font
+    return CYRILLIC_TWIN.get(font, "Montserrat ExtraBold")
 CAP_MAX_W = 960   # captions never run wider than this, whatever is said
 
 
@@ -182,7 +194,8 @@ def _clean(text):
 
 
 def _key(word):
-    return re.sub(r"[^a-z0-9']", "", word.lower())
+    """A word reduced to its letters and digits, in any alphabet, for matching the highlighted words."""
+    return re.sub(r"[^\w']|_", "", word.lower().replace("ё", "е"))
 
 
 def _groups(words, per):
@@ -360,6 +373,11 @@ def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, not
         # the heading keeps its own font and design: the script's font only when the heading itself is written in it
         if _in_script(hook, script):
             hook_look = dict(hook_look or templates.clean_look({})["hook"], font=name, upper=False)
+    else:                       # Russian, Ukrainian: the same style, in a font that has Cyrillic letters
+        st["font"] = cyrillic_twin(st["font"], *(w.get("w") for w in words))
+        look = hook_look or templates.clean_look({})["hook"]
+        if cyrillic_twin(look["font"], hook) != look["font"]:
+            hook_look = dict(look, font=cyrillic_twin(look["font"], hook))
     words = [dict(w, s=w["s"] - CAPTION_LEAD, e=w["e"] - CAPTION_LEAD) for w in words]
     strong = {_key(h) for h in highlight if _key(h)}
     head = f"""[Script Info]
@@ -382,11 +400,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ev = _hook_events(_clean(hook), dur, hook_y, info, hook_look) if show_hook else []
     note = _clean(note)[:60]
     if note:                            # the campaign's fixed line (a tag, a link), small, just under the heading
-        nf, ns = _Font.get(HOOK["font"]), 46
+        nfont = cyrillic_twin(HOOK["font"], note)
+        nf, ns = _Font.get(nfont), 46
         if nf.width(note, ns) > 940:
             ns = max(26, int(ns * 940 / nf.width(note, ns)))
         ny = ((info or {}).get("bottom") or hook_y) + 50
-        ev.append(f"Dialogue: 4,{_ts(0)},{_ts(dur)},Note,,0,0,0,,{{\\an5\\pos({W // 2},{ny:.0f})\\fs{ns}}}{note}")
+        fn = "" if nfont == HOOK["font"] else "\\fn" + nfont
+        ev.append(f"Dialogue: 4,{_ts(0)},{_ts(dur)},Note,,0,0,0,,{{\\an5\\pos({W // 2},{ny:.0f})\\fs{ns}{fn}}}{note}")
     f = _Font.get(st["font"])
     inside = [dict(w, w=_clean(w["w"])) for w in words if w["s"] >= start - 0.05 and w["s"] < end]
     inside = sorted((w for w in inside if w["w"]), key=lambda w: w["s"])

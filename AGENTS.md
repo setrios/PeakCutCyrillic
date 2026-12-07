@@ -63,6 +63,10 @@ are there, and only then offer to delete the old folder. Never delete anything w
   exported for sherpa-onnx works; its word pieces must mark word starts with `▁`. The language a video is in comes
   from `options["lang"]` (or a creator's `lang`) and is passed to `transcribe.transcribe(..., lang=...)`. A language
   heard by another language's model goes in `fetch_model.ALIASES` (Ukrainian is heard by the `ru` model).
+- **Russian and Ukrainian keep their own words**: they are in `brain.KEEP_LANGS`, so captions, heading and post text
+  stay in the language spoken, in Cyrillic, unless another caption language is picked. The caption fonts have Latin
+  letters only, so Cyrillic is drawn in a twin (`render.cyrillic_twin`: Oswald for Anton and Bebas Neue, Montserrat
+  for the rest).
 - **Clips are rendered in a short temporary folder** and moved into place (`render.render_clip`): ffmpeg's caption
   step cannot open paths longer than 260 characters on Windows.
 - **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real

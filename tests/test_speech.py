@@ -186,6 +186,32 @@ check("the model's unknown sign is 'ё' inside a word and a dash on its own; « 
       ["Той", "же", "чёткий", "це —", "мова", "сказав:", "«Привіт!»"])
 check("live word matching reads ё as е", live._plain("Чёткий!"), "четкий")
 
+# ---- Russian and Ukrainian captions stay in Cyrillic, as said
+check("Russian and Ukrainian captions keep the words that were said; Arabic still becomes English",
+      [brain.needs_translation(x) for x in ("ru", "uk", "ru-RU", "ar")], [False, False, False, True])
+check("Russian and Ukrainian can also be picked as the captions' language", ("ru" in brain.CAP_LANGS, "uk" in brain.CAP_LANGS), (True, True))
+check("the AI writes hooks and titles of a Russian or Ukrainian video in its own language",
+      "a Russian\n  video Russian ones, a Ukrainian video Ukrainian ones" in brain.RULES and "Arabic, Russian" not in brain.RULES)
+said = [{"w": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate("привет как дела у тебя".split())]
+real_ask = brain.ask_ai
+asked = {}
+brain.ask_ai = lambda prompt, *a, **k: (asked.update(p=prompt) or ["Привет,", "как", "дела", "у", "тебя?"], "m", {})
+check("Russian captions are tidied, never turned into Latin letters",
+      " ".join(w["w"] for w in brain.english_captions(said, "ru", "")), "Привет, как дела у тебя?")
+check("...and the AI is told to keep each word Russian or Ukrainian", "never switch it to the other language" in asked["p"], True)
+brain.ask_ai = lambda prompt, *a, **k: (["Hello,", "how", "are", "you", "doing?"], "m", {})
+check("a caption fix that swaps in other words is refused in Cyrillic too",
+      " ".join(w["w"] for w in brain.fix_caption_words(said, "", "ru")), "привет как дела у тебя")
+brain.ask_ai = real_ask
+from studio import render  # noqa: E402
+ass = render.build_ass(said, 0, 2, "ЧЁТКИЙ ХУК", "hype", ["дела"], 300, 1380)
+check("Cyrillic captions and heading are drawn in fonts that have the letters",
+      ("Style: Cap,Oswald Bold," in ass, "Montserrat ExtraBold" in ass), (True, True))
+english = [dict(w, w=x) for w, x in zip(said, "hello how are you doing".split())]
+ass = render.build_ass(english, 0, 2, "HOOK", "hype", [], 300, 1380)
+check("...while English keeps the style's own fonts", ("Style: Cap,Anton," in ass, "Montserrat" in ass, "Oswald" in ass), (True, False, False))
+check("highlighted words are matched in any alphabet", render._key("Чёткий!"), "четкий")
+
 # ---- the second machine: never the wrong language's model
 class Reply:
     def __init__(self, code, body):

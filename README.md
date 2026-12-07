@@ -152,6 +152,14 @@ offers to download it. Set a creator's language on their Setup page so their liv
 It understands Modern Standard Arabic and everyday dialects, and the AI turns English words said in between
 back into English. Captions on the clips are in English.
 
+### Videos in Russian and Ukrainian
+
+Add the **Russian / Ukrainian** speech model the same way (about 490 MB). One model hears both languages, and
+speakers who switch between them in the middle of a video. Captions, the heading, titles, descriptions and hashtags
+stay in the language that was spoken, in Cyrillic letters (the caption fonts have Latin letters only, so Cyrillic is
+drawn in Montserrat and Oswald). To get the captions in English instead, pick English as the captions' language
+when adding a video or on a creator's page.
+
 ## Settings
 
 Everything is set through environment variables, normally in a `.env` file next to this README.
@@ -191,7 +199,8 @@ python -m studio.admin grant you@example.com
 
 Video work is done with `ffmpeg` and `yt-dlp`. Speech is transcribed with `sherpa-onnx` and NVIDIA's Parakeet
 models (English; Russian and Ukrainian) and FastConformer Arabic model, all released by NVIDIA under the Creative
-Commons Attribution 4.0 licence (CC-BY-4.0). The Arabic model was converted for sherpa-onnx with `tools/export_arabic_model.py`.
+Commons Attribution 4.0 licence (CC-BY-4.0). Russian and Ukrainian captions use the Montserrat and Oswald fonts
+(SIL Open Font License). The Arabic model was converted for sherpa-onnx with `tools/export_arabic_model.py`.
 Data is kept per user: accounts in the database (SQLite on your own computer, PostgreSQL on a server), videos and
 clips in each user's own folder. [AGENTS.md](AGENTS.md) is a short map of the code for contributors and AI coding
 assistants.
