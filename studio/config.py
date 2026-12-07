@@ -149,6 +149,8 @@ ASR_MODEL_RU_URL = env("PEAKCUT_ASR_MODEL_RU_URL") or (
     f"https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{ASR_MODEL_RU}.tar.bz2")
 ASR_MODEL_RU_SHA256 = (env("PEAKCUT_ASR_MODEL_RU_SHA256")
                        or "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9").strip().lower()
+# Compress clips on a graphics chip (Intel Quick Sync or an AMD Radeon card) when ffmpeg can use one. 0: processor only.
+HW_ENCODE = env("PEAKCUT_HW_ENCODE", "1") != "0"
 DATABASE_URL = env("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'peakcut.db').as_posix()}"
 # Commercials and "be right back" screens are stitched into streams. A clip taken from one is worthless, so those
 # seconds can be found and left out. It is off by default: it reads the whole video once, which is not free, and

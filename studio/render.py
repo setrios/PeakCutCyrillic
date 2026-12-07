@@ -694,7 +694,17 @@ def _logo(logo, n):
             LOGO_AT.get(logo.get("pos"), LOGO_AT["tl"]))
 
 
-_qsv_ok = None
+# The video is compressed on a graphics chip when the computer has one ffmpeg can use, else on the processor.
+# Tried in this order: Intel's (Quick Sync, built into most Intel processors), AMD's (Radeon cards), then the
+# processor (libx264), which always works. A chip that fails is not tried again until PeakCut restarts; one that
+# has worked once keeps being used even if a single clip fails, since that failure may be the clip's, not the chip's.
+# PEAKCUT_HW_ENCODE=0 always uses the processor.
+HW_ENCODERS = (
+    ("qsv", ["nv12", "-c:v", "h264_qsv", "-global_quality", "23", "-preset", "fast"]),
+    ("amf", ["yuv420p", "-c:v", "h264_amf", "-quality", "balanced", "-rc", "cqp", "-qp_i", "20", "-qp_p", "22"]),
+)
+CPU_ENCODER = ("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"])
+_hw_ok: dict = {}         # "qsv" / "amf" -> True (worked) or False (failed); missing means not tried yet
 RENDER_SECONDS = 600      # one clip's video encode; far beyond normal, so a frozen encoder is stopped, not waited on
 
 
@@ -764,7 +774,6 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, look, cam, crop, face,
                info, extras, meta, picture="") -> dict:
-    global _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
     for f in config.FONTS_DIR.glob("*.ttf"):
@@ -803,22 +812,21 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         if v:
             base += ["-metadata", f"{k}={v}"]
     base += ["-movflags", "+faststart", "-pix_fmt"]
-    encoders = []
-    if _qsv_ok is not False:
-        encoders.append(("qsv", ["nv12", "-c:v", "h264_qsv", "-global_quality", "23", "-preset", "fast"]))
-    encoders.append(("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]))
+    hw = [e for e in HW_ENCODERS if _hw_ok.get(e[0]) is not False] if config.HW_ENCODE else []
+    worked = [e for e in hw if _hw_ok.get(e[0])]
+    encoders = (worked or hw) + [CPU_ENCODER]       # a chip known to work goes straight first
     err, ok = None, False
     for label, enc in encoders:
         p = subprocess.run(base + enc + [f"{name}.mp4"], cwd=work, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", creationflags=NO_WINDOW, timeout=RENDER_SECONDS)
         if p.returncode == 0:
-            if label == "qsv":
-                _qsv_ok = True
+            if label != CPU_ENCODER[0]:
+                _hw_ok[label] = True
             ok = True
             break
         err = p.stderr[-1200:]
-        if label == "qsv":
-            _qsv_ok = False
+        if label != CPU_ENCODER[0] and not _hw_ok.get(label):
+            _hw_ok[label] = False
     if not ok:
         raise RuntimeError(f"Render failed: {err}")
     cover_t = min(1.2, (end - start) / 2)
