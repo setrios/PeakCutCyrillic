@@ -250,11 +250,31 @@ BATCH = int(os.environ.get("PEAKCUT_ASR_BATCH", "1"))   # pieces decoded togethe
 ARABIC_MARKS = re.compile(r"[ً-ْٰـ]")    # vowel marks and the stretching line (tatweel)
 
 
+CYRILLIC = re.compile(r"[Ѐ-ӿ]")
+OPENING = set("«„([¿¡")      # punctuation that belongs to the word after it, not the one before
+
+
+def _unknowns(tokens: list) -> list:
+    """The Russian / Ukrainian model has no "ё" and no long dash in its alphabet: it writes "<unk>" for both
+    ("ч<unk>ткий", "коммуникация <unk> тоже"). Inside a Cyrillic word it is "ё"; on its own it is a dash."""
+    out = list(tokens)
+    for i, tok in enumerate(out):
+        if tok.replace("▁", "").strip() != "<unk>":
+            continue
+        lead = tok[:len(tok) - len(tok.lstrip(" ▁"))]
+        prev = tokens[i - 1] if i else ""
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else ""
+        glued_after = bool(nxt) and not nxt.startswith((" ", "▁")) and bool(CYRILLIC.match(nxt.strip()[:1]))
+        glued_before = not lead and bool(prev) and bool(CYRILLIC.search(prev[-1:]))
+        out[i] = lead + ("ё" if glued_after or glued_before else "—")
+    return out
+
+
 def _words(tokens, timestamps, a: int, b: int) -> list:
     out = []
-    tokens = [ARABIC_MARKS.sub("", t) for t in tokens]       # Arabic captions read as people type them: no vowel marks
+    tokens = [ARABIC_MARKS.sub("", t) for t in _unknowns(tokens)]   # Arabic captions read as people type them: no vowel marks
     off, seg_end = a / 16000.0, b / 16000.0
-    cur, gap = None, False
+    cur, gap, opening = None, False, ""
     for tok, t in zip(tokens, timestamps):
         new_word = tok.startswith((" ", "▁")) or gap
         piece = tok.replace("▁", " ").strip()
@@ -262,15 +282,23 @@ def _words(tokens, timestamps, a: int, b: int) -> list:
             gap = True      # a space on its own: whatever comes next starts a new word ("in" "120", not "in120")
             continue
         gap = False
+        if all(c in OPENING for c in piece):
+            opening += piece       # «, ( ...: kept for the next word, which starts fresh ("сказал: «Вы", not "сказал:«Вы")
+            gap = True
+            continue
         is_punct = all(not c.isalnum() for c in piece)
+        if is_punct and piece in ("—", "–") and cur is not None:
+            piece = " " + piece    # a dash stands apart from the word before it ("Цель — это")
         if cur is None or (new_word and not is_punct):
             if cur:
                 out.append(cur)
-            cur = {"w": piece, "s": round(off + t, 2), "e": round(off + t + 0.12, 2)}
+            cur = {"w": opening + piece.strip(), "s": round(off + t, 2), "e": round(off + t + 0.12, 2)}
+            opening = ""
         else:
             cur["w"] += piece
             cur["e"] = round(off + t + 0.12, 2)
     if cur:
+        cur["w"] += opening
         cur["e"] = min(cur["e"], round(seg_end, 2))
         out.append(cur)
     return out
@@ -324,6 +352,7 @@ def transcribe(audio: np.ndarray, on_progress=None, lang: str = fetch_model.DEFA
     """Returns [{'w': word, 's': start_sec, 'e': end_sec}, ...] for the whole audio, heard as `lang`.
     Speech is cut at quiet moments into 12-24 s pieces; silent pieces are skipped."""
     global _remote_down_until
+    lang = fetch_model.model_for(lang)
     lang = lang if fetch_model.known(lang) else fetch_model.DEFAULT
     words = []
     todo = []

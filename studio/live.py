@@ -1349,8 +1349,9 @@ def recover(job):
 
 
 def _plain(word: str) -> str:
-    """A word reduced to its letters and digits, in any alphabet (no Arabic vowel marks), for matching words up."""
-    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower()))
+    """A word reduced to its letters and digits, in any alphabet (no Arabic vowel marks, and Russian "ё" read as
+    "е", since people write either), for matching words up."""
+    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower().replace("ё", "е")))
 
 
 def attach(job) -> bool:

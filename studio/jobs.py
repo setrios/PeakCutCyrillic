@@ -710,7 +710,7 @@ def can_listen() -> bool:
 def _speech(job) -> str:
     """The language spoken in a video, for the local speech-to-text model: what YouTube says was spoken when its model
     is here, else the language chosen for the video (English unless another was chosen)."""
-    said = str(job.get("lang") or "").lower().split("-")[0]
+    said = fetch_model.model_for(job.get("lang"))          # Ukrainian is heard by the Russian / Ukrainian model
     if fetch_model.known(said) and (said == fetch_model.DEFAULT or fetch_model.ready(said)):
         return said
     lang = str((job.get("options") or {}).get("lang") or "").lower()
@@ -1378,7 +1378,7 @@ def _run_job(job):
         job["lang"] = yt[1] if yt else speech
     # A clip found with YouTube's transcript gets its on-screen words from our own model, when there is one here
     # for the language YouTube says was spoken (English always; others once they are downloaded).
-    yt_code = (yt[1].lower().split("-")[0] if yt else "")
+    yt_code = fetch_model.model_for(yt[1]) if yt else ""      # Ukrainian is heard by the Russian / Ukrainian model
     yt_model = yt_code if fetch_model.known(yt_code) and (yt_code == fetch_model.DEFAULT or fetch_model.ready(yt_code)) else ""
     if not yt and not forcing and speech != fetch_model.DEFAULT and not transcribe.REMOTE and not fetch_model.ready(speech):
         if fetch_model.state[speech]["doing"]:

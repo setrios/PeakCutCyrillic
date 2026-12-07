@@ -68,7 +68,7 @@ def fake_open(url, timeout=None, context=None):
 
 
 # ---- the list of models, and where Arabic comes from
-check("English and Arabic are known", sorted(fetch_model.MODELS), ["ar", "en"])
+check("English, Arabic and Russian / Ukrainian are known", sorted(fetch_model.MODELS), ["ar", "en", "ru"])
 check("Arabic is downloaded from its own address, not English's", fetch_model.MODELS["ar"][2] != fetch_model.MODELS["en"][2], True)
 check("Arabic's address names one fixed version of the file, not the latest",
       fetch_model.MODELS["ar"][2], lambda u: "/resolve/main/" not in u and re.search(r"/resolve/[0-9a-f]{40}/", u))
@@ -101,8 +101,8 @@ check("...and so does loading the model for transcribing", ("Speech models" in s
 
 # ---- the routes: list, download, remove
 r = c.get("/api/speech").json()["models"]
-check("the page lists both languages with their size", [(m["lang"], m["state"], m["size_mb"] > 0) for m in r],
-      [("en", "missing", True), ("ar", "missing", True)])
+check("the page lists every language with its size", [(m["lang"], m["state"], m["size_mb"] > 0) for m in r],
+      [("en", "missing", True), ("ar", "missing", True), ("ru", "missing", True)])
 check("an unknown language is refused", c.post("/api/speech/xx", headers=ORIGIN).status_code, 400)
 check("another website cannot start a download", c.post("/api/speech/ar", headers={"Origin": "https://evil.example"}).status_code, 403)
 check("...and nothing was downloaded", downloads, [])
@@ -172,6 +172,19 @@ check("Arabic without the AI is spelled in Roman letters the caption font can dr
 arabic = "[1] " + "مرحبا بكم في الحلقة الجديدة سبسكرايب " * 3
 check("an Arabic transcript gets the note", brain.ARABIC_NOTE in brain._rules(15, 60, arabic), True)
 check("an English one does not", brain.ARABIC_NOTE in brain._rules(15, 60, "[1] hello and welcome back " * 5), False)
+
+# ---- Russian and Ukrainian: one model hears both
+check("Russian / Ukrainian is downloaded from one fixed file whose fingerprint is checked",
+      (fetch_model.MODELS["ru"][2].startswith("https://"), bool(re.fullmatch(r"[0-9a-f]{64}", fetch_model.MODELS["ru"][5]))), (True, True))
+check("Ukrainian is heard by the same model", (fetch_model.model_for("uk"), fetch_model.model_for("ru-RU"), fetch_model.model_for("en")),
+      ("ru", "ru", "en"))
+check("a video and a creator can be in Russian / Ukrainian", (jobs.clean_options({"lang": "ru"}), creators._clean({"lang": "ru"})),
+      ({"lang": "ru"}, {"lang": "ru"}))
+tokens = ["▁Той", "▁же", "▁ч", "<unk>", "ткий", "▁це", "▁<unk>", "▁мова", "▁сказав", ":", "▁«", "Привіт", "!»"]
+check("the model's unknown sign is 'ё' inside a word and a dash on its own; « goes with the next word",
+      [w["w"] for w in transcribe._words(tokens, [i * 0.1 for i in range(len(tokens))], 0, 32000)],
+      ["Той", "же", "чёткий", "це —", "мова", "сказав:", "«Привіт!»"])
+check("live word matching reads ё as е", live._plain("Чёткий!"), "четкий")
 
 # ---- the second machine: never the wrong language's model
 class Reply:

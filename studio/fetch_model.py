@@ -28,8 +28,19 @@ MODELS = {
            "Parakeet TDT 0.6b v2 by NVIDIA (CC-BY-4.0)", ""),
     "ar": ("Arabic", config.ASR_MODEL_AR, config.ASR_MODEL_AR_URL, 107,
            "FastConformer Arabic by NVIDIA (CC-BY-4.0)", config.ASR_MODEL_AR_SHA256),
+    "ru": ("Russian / Ukrainian", config.ASR_MODEL_RU, config.ASR_MODEL_RU_URL, 487,
+           "Parakeet TDT 0.6b v3 by NVIDIA (CC-BY-4.0)", config.ASR_MODEL_RU_SHA256),
 }
+# Spoken languages heard by another language's model: Parakeet v3 hears Ukrainian as well as Russian, so a video
+# YouTube says is in Ukrainian uses the same model.
+ALIASES = {"uk": "ru"}
 DEFAULT = "en"
+
+
+def model_for(lang) -> str:
+    """The MODELS row that hears this spoken language ("uk" -> "ru"), or the language itself."""
+    lang = str(lang or "").lower().split("-")[0]
+    return ALIASES.get(lang, lang)
 WAIT = 60   # seconds of silence from the connection before giving up, so a stalled download cannot hang everything
 
 _locks = {lang: threading.Lock() for lang in MODELS}
