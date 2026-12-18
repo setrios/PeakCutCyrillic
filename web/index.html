@@ -1366,6 +1366,29 @@ dialog[open]{animation:fadein .16s ease}
   .set-sec h2{font-size:16px}
   .ai-big{font-size:24px}
 }
+/* ---- Trash */
+.bin-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;color:var(--dim);font-size:13px;font-weight:500}
+.bin-bar b{color:var(--text)}
+.bin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.bin-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:border-color .15s ease}
+.bin-card:hover{border-color:var(--line-2)}
+.bin-pic{position:relative;aspect-ratio:9/16;max-height:340px;background:var(--muted);border:0;padding:0;display:block;width:100%;cursor:default;overflow:hidden}
+.bin-pic.can{cursor:pointer}
+.bin-pic img,.bin-pic video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.bin-pic .noimg{width:100%;height:100%}
+.bin-pic .bin-play{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(30,22,18,.7);color:#fff;display:grid;place-items:center;transition:background-color .15s ease}
+.bin-pic.can:hover .bin-play{background:var(--brand)}
+.bin-pic .bin-kind{position:absolute;left:8px;top:8px;background:rgba(30,22,18,.78);color:#fff}
+.bin-pic i{position:absolute;right:8px;bottom:8px;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:rgba(30,22,18,.7);border-radius:5px;padding:1px 6px}
+.bin-tx{padding:10px 12px 4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.bin-tx b{font-size:13px;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bin-tx small{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bin-tx .bin-when{color:var(--dim);white-space:normal}.bin-tx .bin-when.soon{color:var(--bad)}
+.bin-acts{display:flex;gap:6px;padding:8px 10px 10px;margin-top:auto}
+.bin-acts .btn{flex:1;justify-content:center;padding-left:6px;padding-right:6px}
+.bin-acts .btn.ghost:hover{color:var(--bad);background:var(--bad-soft)}
+@media (max-width:560px){.bin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bin-acts{flex-direction:column}}
+
 /* ---- Schedule */
 .sch-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .sch-nav{display:flex;align-items:center;gap:6px}.sch-nav b{margin-left:8px;font-size:15px;color:var(--ink,var(--text));white-space:nowrap}
@@ -2809,6 +2832,7 @@ const I = {
  "copy": "<path d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"/>",
  "send": "<path d=\"M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z\"/>",
  "trash": "<path d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>",
+ "undo": "<path d=\"M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z\"/>",
  "x": "<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>",
  "play": "<path d=\"M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z\"/>",
  "link": "<path d=\"M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z\"/>",
@@ -2864,13 +2888,15 @@ async function api(path, opt) {
   return r.json();
 }
 const send = (path, body, method = "POST") => api(path, {method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body ?? {})});
-function toast(msg, kind = "") {
+// act: an optional button on the message, [label, what it does] (Undo, Open Trash): the message then stays longer
+function toast(msg, kind = "", act = null) {
   if (!msg) return;
   const t = document.createElement("div"); t.className = "toast " + kind; t.textContent = msg;
   if (kind === "bad") { const r = document.createElement("button"); r.className = "rep"; r.textContent = "Report"; r.onclick = () => { t.remove(); openFeedback("bug", msg); }; t.append(r); }
+  else if (act) { const r = document.createElement("button"); r.className = "rep"; r.textContent = act[0]; r.onclick = () => { t.remove(); act[1](); }; t.append(r); }
   const box = $("#toasts"); box.append(t);
   try { if (box.matches(":popover-open")) box.hidePopover(); box.showPopover(); } catch {}   // the top layer: above any open dialog
-  setTimeout(() => { t.remove(); if (!box.children.length) try { box.hidePopover(); } catch {} }, kind === "bad" ? 7000 : 3200);
+  setTimeout(() => { t.remove(); if (!box.children.length) try { box.hidePopover(); } catch {} }, kind === "bad" ? 7000 : act ? 6000 : 3200);
 }
 const cache = new WeakMap();
 function put(el, html) { if (el && cache.get(el) !== html) { cache.set(el, html); el.innerHTML = html; } }
@@ -3030,7 +3056,7 @@ function startTour() {
 
 /* ============================================================ state */
 const S = {status:{styles:{}, layouts:{}}, jobs:[], creators:[], accounts:[], overview:null, settings:null,
-           view:"overview", ctab:"clips"};
+           view:"overview", ctab:"clips", trashN:0, tr:{items:null, days:7}};
 const D = {jid:null, cid:null, sig:""};
 const creatorId = () => S.view.startsWith("c:") ? S.view.slice(2) : null;
 const creator = () => S.creators.find(c => c.id === creatorId());
@@ -3327,6 +3353,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     nav("campaigns", navIc("money", "campaigns"), "Campaigns", S.mc.list.length ? `<span class="count" title="Your campaigns">${S.mc.list.length}</span>` : "") +
     nav("studio", STU_IC, "Studio").replace('class="nav-item ', 'class="nav-item stu-nav ') +
     (postSoon() ? "" : nav("schedule", navIc("cal", "schedule"), "Schedule", schDot())) +
+    nav("trash", navIc("trash", "trash"), "Trash", S.trashN ? `<span class="count" title="In the Trash">${S.trashN}</span>` : "") +
     `<h4><span>Your streamers</span></h4>` +
     [...S.creators].sort((a, b) => (!!b.live_job - !!a.live_job) || (!!liveOn(b).length - !!liveOn(a).length)).map(c => nav("c:" + c.id, cav(c), c.name,
       c.live_job ? `<span class="sb-tag rec" title="Recording now"><i></i>Rec</span>`
@@ -3343,7 +3370,8 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       <button class="icon-btn bell" data-act="bell" title="Notifications" aria-label="Notifications${S.status.unread ? `, ${S.status.unread} new` : ""}" aria-haspopup="dialog">${ic("bell")}${S.status.unread ? `<span class="dotn">${S.status.unread > 9 ? "9+" : S.status.unread}</span>` : ""}</button></div>` : ""));
   const c = creator();
   const recording = S.creators.filter(x => x.live_job).length;
-  let title = {overview:"Home", library:"All videos", settings:"Settings", styles:"Styles", usage:"AI", discover:"Streamers", campaigns:"Campaigns", schedule:"Schedule", updates:"What's new"}[S.view] || "", sub = "", act = "";
+  let title = {overview:"Home", library:"All videos", settings:"Settings", styles:"Styles", usage:"AI", discover:"Streamers", campaigns:"Campaigns", schedule:"Schedule", trash:"Trash", updates:"What's new"}[S.view] || "", sub = "", act = "";
+  if (S.view === "trash") sub = `Deleted videos and clips wait here ${plural2(S.tr.days || 7, "day")}, then go for good.`;
   if (S.view === "usage") sub = "Your AI service and key, and what the AI has been used for.";
   if (S.view === "campaigns") sub = "Brands pay you per view.";
   if (S.view === "discover") sub = "Clipped live, 24/7.";
@@ -4049,7 +4077,7 @@ document.addEventListener("change", async e => {
   catch (err) { toast(err.message, "bad"); } finally { b.disabled = false; $(".pv", p).textContent = "Add to a creator"; }
 });
 
-const ROUTES = {overview: "", studio: "studio", library: "videos", settings: "settings", usage: "ai", styles: "styles", discover: "live", campaigns: "campaigns", schedule: "schedule", updates: "updates"};
+const ROUTES = {overview: "", studio: "studio", library: "videos", settings: "settings", usage: "ai", styles: "styles", discover: "live", campaigns: "campaigns", schedule: "schedule", trash: "trash", updates: "updates"};
 function pathFor(v, tab) {
   if (v.startsWith("c:")) return `/app/creators/${encodeURIComponent(v.slice(2))}${tab && tab !== "clips" ? "/" + tab : ""}`;
   if (v === "settings") return "/app/settings" + (tab ? "/" + tab : "");
@@ -4127,6 +4155,7 @@ function go(v, tab, fromHistory) {
   else if (v === "updates") view.innerHTML = updatesPage();
   else if (v === "studio") { view.innerHTML = `<div id="stu"></div>`; drawStudio(true); }
   else if (v === "schedule") { view.innerHTML = `<div id="sched"></div>`; schMarkSeen(); loadSchedule(); }
+  else if (v === "trash") { view.innerHTML = `<div id="trash"></div>`; loadTrash(); }
   else view.innerHTML = `<div id="stream"></div><div id="cbody"></div>`;   // the live player stays put across tabs: no restart, no rebuffer
   if ($("#add")) drawAdd(v === "overview" ? "hero" : "compact");
   if (v === "overview" && window.GradientASCII) { try { window._gaStop = GradientASCII($("#appAscii"), {colors: ["#ffb27a", "#ffffff", "#ffd2ae", "#ffe0c2", "#fff1e6"], shape: "horizon", lightMode: true, cellSize: 16, density: 0.8, glyphOpacity: 0.26, gradientOpacity: 0.32, glow: 0.06, grain: 0.06, mouseInteraction: false, clickEffect: "none"}); } catch {} }
@@ -5760,6 +5789,50 @@ function drawOverview() {
       ${o.posts.map(p => `<tr><td data-l="Status">${pst(p)}</td><td data-l="Clip" class="c-main">${p.url ? `<a class="lnk" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${p.error ? `<div class="err" style="margin:2px 0 0">${esc(p.error)}</div>` : ""}</td><td data-l="Creator">${esc(p.creator_name || "None")}</td><td data-l="Account">${esc(p.account_name)}</td><td data-l="Views" class="num">${p.views ?? "–"}</td>
         <td class="c-act" style="text-align:right">${p.status === "scheduled" ? `<button class="btn sm" data-act="pcancel" data-id="${p.id}">Cancel</button>` : p.status === "failed" ? `<button class="btn sm" data-act="pretry" data-id="${p.id}">Retry</button>` : ""}</td></tr>`).join("")}</table></div>`
       : `<p class="help">Nothing queued or posted yet.</p>`}</div>`);
+}
+
+/* ============================================================ Trash
+   Deleted videos and clips wait here (S.tr.days days), out of every list, and can be put back as they were. */
+const trSize = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n > 0 ? `${Math.max(1, Math.round(n / 1e3))} KB` : "";
+async function loadTrash() {
+  try {
+    const r = await api("/api/trash");
+    S.tr = {items: r.items, days: r.days};
+  } catch (e) { S.tr.items = S.tr.items || []; toast(e.message, "bad"); }
+  if (S.view === "trash") { drawTrash(); drawShell(); }
+}
+function trLeft(x) {
+  const d = Math.ceil((x.gone - Date.now() / 1000) / 86400);
+  return d <= 1 ? ["Goes for good within a day", true] : [`Goes for good in ${d} days`, d <= 2];
+}
+function drawTrash() {
+  const el = $("#trash"); if (!el) return;
+  const xs = S.tr.items;
+  if (!xs) return put(el, `<div class="set-load">Loading…</div>`);
+  if (!xs.length) return put(el, `<div class="empty"><img src="/brand/favicon.svg" alt=""><b>The Trash is empty</b>Deleted videos and clips wait here for ${plural2(S.tr.days, "day")}, so you can put them back.</div>`);
+  const total = xs.reduce((t, x) => t + (x.size || 0), 0);
+  put(el, `<div class="bin-bar"><span><b>${plural2(xs.length, "thing")}</b>${total ? ` · ${trSize(total)}` : ""}</span>
+      <button class="btn sm danger" data-act="trempty">${ic("trash")}Empty Trash</button></div>
+    <div class="bin-grid">${xs.map(x => {
+      const kind = x.kind === "clip" ? "Clip" : x.kind === "file" ? "Full video" : x.live ? "Recording" : "Video";
+      const of = x.kind === "clip" ? `From ${x.of}` : x.kind === "file" ? "Its clips were kept" : [x.clips ? plural2(x.clips, "clip") : "No clips", x.of ? `from ${x.of}` : ""].filter(Boolean).join(" ");
+      const [left, soon] = trLeft(x), key = `data-k="${esc(x.kind)}" data-j="${esc(x.video)}" data-c="${esc(x.clip)}"`;
+      return `<div class="bin-card">
+        <button class="bin-pic${x.play ? " can" : ""}" ${x.play ? `data-act="trplay" data-src="${esc(x.play)}" title="Play"` : `tabindex="-1"`}>
+          ${x.cover ? `<img src="${esc(x.cover)}" alt="" loading="lazy">` : `<span class="noimg">${ic("film")}</span>`}
+          <span class="pill bin-kind">${kind}</span>${x.play ? `<span class="bin-play">${ic("play")}</span>` : ""}${x.len ? `<i>${fmt(x.len)}</i>` : ""}</button>
+        <div class="bin-tx"><b>${esc(x.title)}</b><small>${esc(of)}</small>
+          <small class="bin-when${soon ? " soon" : ""}">${left}${x.size ? ` · ${trSize(x.size)}` : ""}</small></div>
+        <div class="bin-acts"><button class="btn sm" data-act="trrestore" ${key}>${ic("undo")}Restore</button>
+          <button class="btn sm ghost" data-act="trforget" ${key}>Delete forever</button></div></div>`;
+    }).join("")}</div>`);
+}
+async function trashUndo(kind, video, clip = "") {     // the "Undo" on the message after deleting
+  try {
+    await send("/api/trash/restore", {kind, video, clip});
+    toast(kind === "clip" ? "Clip restored" : kind === "file" ? "Full video restored" : "Video restored", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+  await tick(); if (S.view === "trash") loadTrash();
 }
 
 /* ============================================================ Schedule
@@ -8904,6 +8977,7 @@ async function tick() {
     });
     if (got.ai) S.status.ai = got.ai;
     if (got.unread != null) { const more = got.unread > (S.status.unread || 0); S.status.unread = got.unread; if (more) checkNew(); }
+    if (got.trash != null) { const was = S.trashN; S.trashN = got.trash; if (S.view === "trash" && was !== got.trash) loadTrash(); }
     if (S.view === "overview") { S.overview = await api("/api/overview"); S.ovAt = Date.now(); loadRising(); }
     if (creatorId() && !creator()) return go("overview");
     render();
@@ -9131,11 +9205,36 @@ document.addEventListener("click", async e => {
       await send("/api/auth/password", {current:$("#pw_cur")?.value || "", new:$("#pw_new").value});
       toast("Password changed. Other devices were signed out.", "ok"); return drawSettings();
     }
-    if (a === "delclip") {
-      if (!await ask("Delete this clip?", "The clip is removed for good. The video and its other clips stay.", "Delete clip", true)) return;
+    if (a === "trplay") {                 // a clip in the Trash plays in its own card, to decide before restoring it
+      b.classList.remove("can"); b.removeAttribute("data-act");
+      b.innerHTML = `<video src="${esc(d.src)}" controls autoplay playsinline></video>`;
+      return;
+    }
+    if (a === "trrestore") {
+      await send("/api/trash/restore", {kind: d.k, video: d.j, clip: d.c});
+      S.tr.items = (S.tr.items || []).filter(x => !(x.kind === d.k && x.video === d.j && x.clip === d.c)); drawTrash();
+      toast(d.k === "clip" ? "Clip restored" : d.k === "file" ? "Full video restored" : "Video restored", "ok"); await tick(); return loadTrash();
+    }
+    if (a === "trforget") {
+      const x = (S.tr.items || []).find(x => x.kind === d.k && x.video === d.j && x.clip === d.c);
+      const what = d.k === "clip" ? "this clip" : d.k === "file" ? "this full video" : "this video and its clips";
+      if (!await ask(`Delete ${what} forever?`, `It can't be put back after this.${x?.size ? ` It frees ${trSize(x.size)}.` : ""}`, "Delete forever", true)) return;
+      await send("/api/trash/delete", {kind: d.k, video: d.j, clip: d.c});
+      S.tr.items = (S.tr.items || []).filter(y => y !== x); drawTrash();
+      toast("Deleted for good", "ok"); await tick(); return loadTrash();
+    }
+    if (a === "trempty") {
+      const xs = S.tr.items || [], total = xs.reduce((t, x) => t + (x.size || 0), 0);
+      if (!await ask("Empty the Trash?", `${plural2(xs.length, "thing")} will be deleted for good and can't be put back.${total ? ` It frees ${trSize(total)}.` : ""}`, "Empty Trash", true)) return;
+      const r = await send("/api/trash/empty");
+      S.tr.items = []; drawTrash();
+      toast(`Deleted ${plural2(r.deleted, "thing")} for good`, "ok"); await tick(); return loadTrash();
+    }
+    if (a === "delclip") {               // one tap: it goes to the Trash, and the message can put it back
       await api(`/api/jobs/${d.j}/clips/${encodeURIComponent(d.c)}`, {method:"DELETE"});
       const j = jobOf(d.j); if (j) j.clips = j.clips.filter(c => c.id !== d.c);
-      render(); toast("Clip deleted", "ok"); return tick();
+      if (b.closest("#clipdlg")) $("#clipdlg").close();
+      render(); toast("Clip moved to Trash", "ok", ["Undo", () => trashUndo("clip", d.j, d.c)]); return tick();
     }
     if (a === "dlall") return zipDownload((jobOf(d.j)?.clips || []).filter(c => c.status === "done").map(c => d.j + "." + c.id));
     if (a === "seldl") return zipDownload(selClips());
@@ -9149,23 +9248,23 @@ document.addEventListener("click", async e => {
       const {jobsSel, clipsSel} = selParts();
       const inVids = jobsSel.reduce((t, id) => t + nClips(jobOf(id)), 0);
       const what = [jobsSel.length ? plural2(jobsSel.length, "video") : "", clipsSel.length ? plural2(clipsSel.length, "clip") : ""].filter(Boolean).join(" and ");
-      const pick = await askOpts("Delete what you selected?", `This deletes ${what}.${inVids ? ` The ${plural2(inVids, "clip")} made from ${jobsSel.length === 1 ? "that video" : "those videos"} stay unless you tick the box.` : ""}`,
-        {ok: "Delete", danger: true, warn: "Deleted videos and clips can't be recovered.", checks: inVids ? [{k: "clips", label: `Also delete the ${plural2(inVids, "clip")} made from ${jobsSel.length === 1 ? "it" : "them"}`}] : []});
+      const pick = await askOpts("Delete what you selected?", `This deletes ${what}.${inVids ? ` The ${plural2(inVids, "clip")} made from ${jobsSel.length === 1 ? "that video" : "those videos"} stay unless you tick the box.` : ""} They wait in the Trash for ${plural2(S.tr.days, "day")}, so you can put them back.`,
+        {ok: "Move to Trash", danger: true, checks: inVids ? [{k: "clips", label: `Also delete the ${plural2(inVids, "clip")} made from ${jobsSel.length === 1 ? "it" : "them"}`}] : []});
       if (!pick) return;
       const r = await send("/api/bulk/delete", {videos: jobsSel, clips: clipsSel, keep_clips: !!inVids && !pick.checks.clips});
       sel().clear(); await tick(); render();
-      return toast(`Deleted ${r.videos} video${r.videos === 1 ? "" : "s"} and ${r.clips} clip${r.clips === 1 ? "" : "s"}` + (r.skipped ? `. ${r.skipped} still being made were left alone.` : ""), "ok");
+      return toast(`Moved ${r.videos} video${r.videos === 1 ? "" : "s"} and ${r.clips} clip${r.clips === 1 ? "" : "s"} to Trash` + (r.skipped ? `. ${r.skipped} still being made were left alone.` : ""), "ok", ["Open Trash", () => go("trash")]);
     }
     if (a === "delcreator") {
       const c = creator(); if (!c) return;
       const js = S.jobs.filter(j => j.creator === c.id), n = js.length, k = js.reduce((t, j) => t + nClips(j), 0);
       const r = await askOpts(`Delete ${c.name}?`, n ? `Their settings go. Their ${plural2(n, "video")} and ${plural2(k, "clip")} move to All videos unless you tick the box.` : "Their settings go.",
-        {ok: "Delete streamer", danger: true, warn: n ? "Deleted videos and clips can't be recovered." : "", checks: n ? [{k: "videos", label: `Also delete their ${plural2(n, "video")} and ${plural2(k, "clip")}`}] : []});
+        {ok: "Delete streamer", danger: true, warn: n ? `Their settings can't be recovered. Deleted videos and clips wait in the Trash for ${plural2(S.tr.days, "day")}.` : "", checks: n ? [{k: "videos", label: `Also delete their ${plural2(n, "video")} and ${plural2(k, "clip")}`}] : []});
       if (!r) return;
       const all = !n || r.checks.videos;
       await api(`/api/creators/${encodeURIComponent(c.id)}${all ? "" : "?keep_videos=1"}`, {method:"DELETE"});
       S.creators = S.creators.filter(x => x.id !== c.id); if (all) S.jobs = S.jobs.filter(j => j.creator !== c.id);
-      go("overview"); toast(all ? "Streamer deleted" : `Streamer deleted. Their videos are in All videos.`, "ok"); return tick();
+      go("overview"); toast(all ? (n ? "Streamer deleted. Their videos are in the Trash." : "Streamer deleted") : `Streamer deleted. Their videos are in All videos.`, "ok", all && n ? ["Open Trash", () => go("trash")] : null); return tick();
     }
     if (a === "delaccount") {
       const me = S.status.user;
@@ -9176,12 +9275,13 @@ document.addEventListener("click", async e => {
     }
     if (a === "deljob") {
       const j = jobOf(d.j), n = nClips(j);
-      const r = await askOpts("Delete this video?", n ? `Its ${plural2(n, "clip")} stay unless you tick the box.` : "",
-        {ok: "Delete", danger: true, warn: "Deleted videos and clips can't be recovered.", checks: n ? [{k: "clips", label: `Also delete its ${plural2(n, "clip")}`}] : []});
+      // with clips it asks whether they go too; with none, one tap (the Trash can put it back)
+      const r = n ? await askOpts("Delete this video?", `Its ${plural2(n, "clip")} stay unless you tick the box. It waits in the Trash for ${plural2(S.tr.days, "day")}, so you can put it back.`,
+        {ok: "Move to Trash", danger: true, checks: [{k: "clips", label: `Also delete its ${plural2(n, "clip")}`}]}) : {checks: {}};
       if (!r) return;
       const all = !n || r.checks.clips;
       await api(`/api/jobs/${d.j}${all ? "" : "?keep_clips=1"}`, {method:"DELETE"});
-      toast(all ? "Video deleted" : `Video deleted. Its ${plural2(n, "clip")} are kept.`, "ok"); return tick();
+      toast(all ? "Video moved to Trash" : `Full video moved to Trash. Its ${plural2(n, "clip")} are kept.`, "ok", ["Undo", () => trashUndo(all ? "video" : "file", d.j)]); return tick();
     }
     if (a === "chadd") {
       const k = d.p, v = $("#chan_" + k)?.value.trim();

@@ -27,7 +27,7 @@ import tempfile
 from . import clipstudio
 from . import admin as admins
 from . import campaigns, discover, rising
-from . import account, load, shortcut, updates
+from . import account, load, shortcut, trash, updates
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
@@ -914,7 +914,7 @@ def sync(v: str = ""):
         return _sync_unchanged(v) or {"v": token}
     from . import notices
     return {"v": token, "jobs": [jobs.public(j) for j in jobs.list_jobs()], "creators": _creator_rows(),
-            "accounts": accounts.list_accounts(), "ai": usage.brief(), "unread": notices.unread()}
+            "accounts": accounts.list_accounts(), "ai": usage.brief(), "unread": notices.unread(), "trash": trash.count()}
 
 
 @app.get("/api/jobs")
@@ -1415,9 +1415,9 @@ def delete_job(jid: str, keep_clips: int = 0):
     if job["status"] in ("queued", "running", "live") or jid in live.SESSIONS:
         raise HTTPException(409, "This is still being worked on. Stop it or wait for it to finish first.")
     if keep_clips:
-        account.drop_video(jid)              # the video goes, the clips made from it stay
+        account.drop_video(jid)              # the video goes to the Trash, the clips made from it stay
     else:
-        jobs.delete(jid)
+        trash.video(jid)                     # the video and its clips go to the Trash
     return {"ok": True, "kept": bool(keep_clips)}
 
 
@@ -1447,6 +1447,53 @@ def bulk_delete(body: dict = Body(...)):
     vids = [x for x in (body.get("videos") if isinstance(body.get("videos"), list) else [])[:300]
             if isinstance(x, str) and re.fullmatch(r"[\w\-]{8,60}", x)]
     return account.delete_many(vids, _pairs(body.get("clips")), keep_clips=bool(body.get("keep_clips")))
+
+
+# ---------------------------------------------------------------- the Trash: deleted videos and clips, for a few days
+def _trash_item(body: dict):
+    kind, jid, cid = body.get("kind"), body.get("video"), body.get("clip") or ""
+    if kind not in trash.KINDS or not isinstance(jid, str) or not re.fullmatch(r"[\w\-]{1,60}", jid) \
+            or not isinstance(cid, str) or (cid and not re.fullmatch(r"[\w\-]{1,60}", cid)) or (kind == "clip") != bool(cid):
+        raise HTTPException(400, "Bad item.")
+    return kind, jid, cid
+
+
+@app.get("/api/trash")
+def trash_list():
+    return {"items": trash.items(), "days": config.TRASH_DAYS}
+
+
+@app.post("/api/trash/restore")
+def trash_restore(body: dict = Body(...)):
+    _throttle("trash:" + ctx.uid(), 600, 600)
+    if not trash.restore(*_trash_item(body)):
+        raise HTTPException(404, "That is no longer in the Trash.")
+    return {"ok": True}
+
+
+@app.post("/api/trash/delete")
+def trash_delete(body: dict = Body(...)):
+    _throttle("trash:" + ctx.uid(), 600, 600)
+    if not trash.forget(*_trash_item(body)):
+        raise HTTPException(404, "That is no longer in the Trash.")
+    return {"ok": True}
+
+
+@app.post("/api/trash/empty")
+def trash_empty():
+    _throttle("trashempty:" + ctx.uid(), 30, 600)
+    return {"deleted": trash.empty()}
+
+
+@app.get("/api/trash/media/{jid}/{name}")
+def trash_media(jid: str, name: str):
+    """A cover or a clip of something in the Trash, to see it before restoring it."""
+    if not re.fullmatch(r"[\w\-]+\.(mp4|jpg)", name) or not re.fullmatch(r"[\w\-]{1,60}", jid):
+        raise HTTPException(404)
+    f = trash.media_path(jid, name)
+    if not f:
+        raise HTTPException(404)
+    return FileResponse(f, headers={"Cache-Control": "private, max-age=300"})
 
 
 @app.get("/api/clips.zip")

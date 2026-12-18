@@ -45,6 +45,7 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/render.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
 | `studio/media.py` | Downloading (yt-dlp), probing, audio |
 | `studio/auth.py`, `studio/account.py`, `studio/admin.py` | Sign-in, deleting things, the admin dashboard |
+| `studio/trash.py` | The Trash: deleted clips and videos wait there (`PEAKCUT_TRASH_DAYS`), can be restored, then go for good |
 | `studio/db.py` | Database tables (SQLAlchemy core; SQLite or PostgreSQL) |
 | `web/index.html` | The whole signed-in app, one file, no build step |
 
@@ -67,6 +68,10 @@ are there, and only then offer to delete the old folder. Never delete anything w
   stay in the language spoken, in Cyrillic, unless another caption language is picked. The caption fonts have Latin
   letters only, so Cyrillic is drawn in a twin (`render.cyrillic_twin`: Oswald for Anton and Bebas Neue, Montserrat
   for the rest).
+- **Deleting a clip or video puts it in the Trash** (`studio/trash.py`); only emptying the Trash removes files.
+  A clip in the Trash moves from its video's `clips` to its `trash` list, a whole video moves out of `jobs._jobs`
+  into `jobs._trashed`, so nothing else has to skip them. New clip names come from `jobs.last_clip_number`, which
+  counts the Trash, so a new clip never takes the files of one that may come back.
 - **Clips are rendered in a short temporary folder** and moved into place (`render.render_clip`): ffmpeg's caption
   step cannot open paths longer than 260 characters on Windows.
 - **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real

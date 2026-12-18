@@ -230,6 +230,8 @@ KEEP_SOURCE = env("PEAKCUT_KEEP_SOURCE", "1") != "0"
 # Tidying, for a server short on disk. Off by default: nothing of yours is deleted or re-encoded without asking.
 # PEAKCUT_TIDY=1: whole videos are deleted once their clips are made, and kept stretches above 1080p are made smaller.
 TIDY = env("PEAKCUT_TIDY", "0") == "1"
+# Deleted videos and clips wait in the Trash this many days, so a mistake can be undone, then go for good.
+TRASH_DAYS = max(1.0, float(env("PEAKCUT_TRASH_DAYS", "7") or 7))
 ALLOWED_SITES = tuple(s.strip().lower() for s in env(
     "PEAKCUT_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com").split(",") if s.strip())
 

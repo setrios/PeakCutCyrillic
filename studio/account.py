@@ -1,36 +1,29 @@
-"""Deleting things for good: one clip, a creator with everything under it, or a whole account.
+"""Deleting things: one clip, a video, a creator with everything under it, or a whole account.
 
-Nothing here can be undone, so every caller asks the person first. Work in progress is never pulled out from under
+Clips and videos go to the Trash first (studio/trash.py), where they can be restored for a few days. A creator's
+settings and a whole account go for good, so their callers ask the person first. Work in progress is never pulled out from under
 itself: a video still being made, or a stream still being recorded, has to finish or be stopped first."""
 import shutil
 import time
 import zipfile
 from pathlib import Path
 
-from . import auth, config, creators, ctx, db, jobs, live, usage
+from . import auth, config, creators, ctx, db, jobs, live, trash, usage
 
 
-class Busy(Exception):
-    """Something is still being worked on."""
-
-
-def _busy(job) -> bool:
-    return job["status"] in ("queued", "running", "live") or job["id"] in live.SESSIONS
+Busy = trash.Busy           # something is still being worked on
+_busy = trash.busy
 
 
 # ---------------------------------------------------------------- clips and videos
 def delete_clip(jid: str, cid: str) -> bool:
-    """Remove one clip and its files. The video and its other clips stay."""
-    job = jobs.get(jid)
-    if not job:
-        return False
-    clip = next((c for c in job["clips"] if c["id"] == cid), None)
-    if not clip:
-        return False
-    if clip.get("status") in ("queued", "rendering"):
-        raise Busy("This clip is still being made. Wait for it to finish first.")
-    job["clips"] = [c for c in job["clips"] if c["id"] != cid]
-    jobs.save(job)
+    """Move one clip to the Trash. The video and its other clips stay."""
+    return trash.clip(jid, cid)
+
+def remove_clip_files(job, clip):
+    """Delete one clip's files from its video's folder: the clip, its cover, captions, notes, the Studio's files and
+    the stretch of video fetched just for it. Never the whole video's own file."""
+    cid = clip["id"]
     d = Path(job["dir"])
     for name in (clip.get("file"), clip.get("cover"), (clip.get("full") or {}).get("file")):
         if name:
@@ -52,35 +45,19 @@ def delete_clip(jid: str, cid: str) -> bool:
             p.unlink(missing_ok=True)
     for left in (d / "clips").glob(f"{cid}.src.*"):    # an older piece for this clip, from before it was fetched again
         left.unlink(missing_ok=True)
-    ctx.bump()
-    return True
 
 
-VIDEO_EXT = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".ts", ".flv", ".m4a", ".wav", ".part", ".ytdl")
+VIDEO_EXT = trash.VIDEO_EXT
 
 
 def drop_video(jid: str) -> bool:
-    """Delete a video but keep the clips made from it: the whole video (and a recording's stream pieces) go, the
-    clips, their covers and the stretches they were cut from stay, listed under the video's name as before."""
-    job = jobs.get(jid)
-    if not job:
-        return False
-    if not [c for c in job.get("clips", []) if c.get("status") != "dropped"]:
-        return jobs.delete(jid)              # nothing to keep
-    d = Path(job["dir"])
-    for f in d.iterdir() if d.is_dir() else []:
-        if f.is_file() and f.suffix.lower() in VIDEO_EXT:
-            f.unlink(missing_ok=True)
-    for sub in ("buffer", "pieces", "segments", "chunks"):
-        shutil.rmtree(d / sub, ignore_errors=True)
-    job.update(video_deleted=True, source_path="")
-    jobs.save(job)
-    ctx.bump()
-    return True
-
+    """Move a video's full file to the Trash but keep the clips made from it: the whole video (and a recording's
+    stream pieces) go, the clips, their covers and the stretches they were cut from stay, listed under the video's
+    name as before. A video with no clips goes to the Trash whole."""
+    return trash.video_file(jid)
 
 def delete_many(job_ids: list, clip_ids: list, keep_clips: bool = False) -> dict:
-    """Delete several videos and clips in one go. What is still being worked on is left alone and counted.
+    """Move several videos and clips to the Trash in one go. What is still being worked on is left alone and counted.
     With keep_clips, a video goes but the clips made from it stay."""
     out = {"videos": 0, "clips": 0, "skipped": 0}
     whole = set()
@@ -91,7 +68,7 @@ def delete_many(job_ids: list, clip_ids: list, keep_clips: bool = False) -> dict
         if _busy(job):
             out["skipped"] += 1
             continue
-        if drop_video(jid) if keep_clips else jobs.delete(jid):
+        if drop_video(jid) if keep_clips else trash.video(jid):
             whole.add(jid)
             out["videos"] += 1
     for jid, cid in dict.fromkeys(clip_ids):
@@ -159,15 +136,17 @@ def _unfile(job):
     job.update(dir=n, creator=None, source_path=fix(job.get("source_path")))
     if isinstance(job.get("source"), dict) and job["source"].get("path"):
         job["source"]["path"] = fix(job["source"]["path"])
-    for c in job.get("clips", []):
+    for c in job.get("clips", []) + job.get("trash", []):     # clips in the Trash move along too
         if c.get("src"):
             c["src"] = fix(c["src"])
+    if job.get("video_trash"):
+        job["video_trash"]["source_path"] = fix(job["video_trash"].get("source_path"))
     jobs.save(job)
 
 
 def delete_creator(cid: str, keep_videos: bool = False) -> dict:
-    """Remove a streamer, their settings and folder. Their videos and clips go too, unless keep_videos: then they
-    move to All videos, filed under no streamer."""
+    """Remove a streamer, their settings and folder. Their videos and clips go to the Trash (out of the streamer's
+    folder first, so they outlive it), unless keep_videos: then they move to All videos, filed under no streamer."""
     c = creators.get(cid)
     if not c:
         return {"ok": False}
@@ -177,10 +156,12 @@ def delete_creator(cid: str, keep_videos: bool = False) -> dict:
     if any(_busy(j) for j in mine):
         raise Busy("One of this creator's videos is still being made. Wait for it to finish first.")
     for j in mine:
-        if keep_videos:
-            _unfile(jobs.get(j["id"]))
-        else:
-            jobs.delete(j["id"])
+        _unfile(jobs.get(j["id"]))
+        if not keep_videos:
+            trash.video(j["id"], came_from=c.get("name") or "")
+    for j in [j for j in trash.videos() if j.get("creator") == cid]:   # already in the Trash: out of the folder too
+        j.setdefault("trash_from", c.get("name") or "")
+        _unfile(j)
     with creators._lock:
         creators._mine().pop(cid, None)
     shutil.rmtree(creators.root(cid), ignore_errors=True)
@@ -206,6 +187,7 @@ def delete_account(uid: str) -> dict:
             raise Busy("A video is still being made. Wait for it to finish, then delete the account.")
         for j in mine:
             jobs.delete(j["id"])
+        trash.drop_user(uid)                       # what was in its Trash goes with the folder below
     with db.engine.begin() as c:
         for t in reversed(db.meta.sorted_tables):
             if t.name != "users" and "user_id" in t.c:

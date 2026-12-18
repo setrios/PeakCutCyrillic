@@ -5,7 +5,7 @@ os.environ["PEAKCUT_DATA"] = tempfile.mkdtemp(prefix="pc-del-"); os.environ["DAT
 sys.path.insert(0, ".")
 from pathlib import Path
 import sqlalchemy as sa
-from studio import account, auth, config, creators, ctx, db, jobs
+from studio import account, auth, config, creators, ctx, db, jobs, trash
 db.init()
 fails = []
 def check(n, ok, x=""):
@@ -31,12 +31,13 @@ with ctx.as_user(a.id):
         next(k for k in j1["clips"] if k["id"] == cid)["src"] = str(cl / f"{cid}.src.mp4")
     j1["clips"][2]["src"] = str(whole)          # a clip made from the whole video
     jobs.save(j1)
-    check("one clip is deleted with its files", account.delete_clip(j1["id"], "clip01") and not (Path(j1["dir"]) / "clips" / "clip01.mp4").exists() and len(jobs.get(j1["id"])["clips"]) == 2)
+    check("one clip goes to the Trash, its files kept there", account.delete_clip(j1["id"], "clip01") and (cl / "clip01.mp4").exists() and len(jobs.get(j1["id"])["clips"]) == 2)
+    check("emptied from the Trash, it is deleted with its files", trash.forget("clip", j1["id"], "clip01") and not (cl / "clip01.mp4").exists())
     left = sorted(f.name for f in cl.iterdir() if f.name.startswith("clip01"))
     check("...all of them: its source piece, captions and post text too", not left, str(left) if left else "")
     check("...and nothing of the other clips", all((cl / f"clip02{e}").exists() for e in (".mp4", ".jpg", ".src.mp4", ".ass", ".json")))
     check("deleting a clip made from the whole video never deletes the whole video",
-          account.delete_clip(j1["id"], "clip03") and whole.exists() and (cl / "clip02.src.mp4").exists())
+          account.delete_clip(j1["id"], "clip03") and trash.forget("clip", j1["id"], "clip03") and whole.exists() and (cl / "clip02.src.mp4").exists())
     j1["clips"].append({"id": "clip03", "status": "done", "file": "clip03.mp4", "cover": "clip03.jpg", "title": "Same title", "start": 0, "end": 10})
     for ext in ("mp4", "jpg"): (cl / f"clip03.{ext}").write_bytes(b"x" * 1000)
     jobs.save(j1)
@@ -46,8 +47,9 @@ with ctx.as_user(a.id):
     check("a clip is saved under its title", account.clip_title_name({"title": "Kai's Epic Shootout – Got Him!", "hook": "X"}, "clip01") == "Kais Epic Shootout  Got Him", account.clip_title_name({"title": "Kai's Epic Shootout – Got Him!"}))
     check("...or its hook, or its id when it has neither", (account.clip_title_name({"hook": "WOW"}, "clip02"), account.clip_title_name({}, "clip03"), account.clip_title_name({"title": "???"}, "clip04")) == ("WOW", "clip03", "clip04"))
     r = account.delete_many([j1["id"], j3["id"]], [(j2["id"], "clip01"), (j1["id"], "clip02")])
-    check("bulk delete removes videos and clips, leaves work in progress alone", r == {"videos": 1, "clips": 1, "skipped": 1}, str(r))
-    check("the deleted video's folder is gone", not Path(j1["dir"]).exists())
+    check("bulk delete moves videos and clips to the Trash, leaves work in progress alone", r == {"videos": 1, "clips": 1, "skipped": 1}, str(r))
+    check("the deleted video is out of the list, its folder kept for the Trash", jobs.get(j1["id"]) is None and Path(j1["dir"]).exists())
+    check("emptying the Trash deletes the video's folder", trash.forget("video", j1["id"]) and not Path(j1["dir"]).exists())
 with ctx.as_user(b.id):
     check("someone else cannot delete my clip", not account.delete_clip(j2["id"], "clip02"))
     try:

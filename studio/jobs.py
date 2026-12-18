@@ -106,6 +106,8 @@ _live_q: "queue.Queue" = queue.Queue()   # live clips never wait behind a long v
 _jobs: dict = {}
 _by_user: dict = {}                       # user -> {job id: job}: listing one person's videos never scans everyone's
 _lock = threading.RLock()
+# Whole videos in the Trash (studio/trash.py): out of _jobs, so no list, page or background work sees them
+_trashed: dict = {}                      # user -> {job id: job}
 on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first finishes
 
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
@@ -179,7 +181,7 @@ def job_dir(jid) -> Path:
     return Path(_jobs[jid]["dir"])
 
 
-HIDDEN = ("dir", "user", "source_path", "recover", "live_state")
+HIDDEN = ("dir", "user", "source_path", "recover", "live_state", "trash", "video_trash")   # the Trash is sent by /api/trash
 
 
 def public(job) -> dict:
@@ -323,6 +325,10 @@ def _load_file(f: Path, uid: str):
                 job.setdefault("remake", []).append(c["id"])
             else:
                 c.update(status="error", error="Interrupted by a restart. Open it and press Save and re-make.")
+    if job.get("trashed"):                    # a whole video in the Trash: kept aside until restored or emptied
+        with _lock:
+            _trashed.setdefault(uid, {})[job["id"]] = job
+        return
     _jobs[job["id"]] = job
     _by_user.setdefault(uid, {})[job["id"]] = job
 
@@ -349,6 +355,17 @@ def list_jobs():
     u = ctx.uid()
     with _lock:
         return sorted((dict(j) for j in _by_user.get(u, {}).values()), key=lambda j: -j["created"])
+
+
+def last_clip_number(job) -> int:
+    """The highest number in this video's clip names (clip07 -> 7), counting clips in the Trash too, so a new clip
+    never takes the name (and the files) of one that was deleted and may come back."""
+    n = 0
+    for c in list(job.get("clips") or []) + list(job.get("trash") or []):
+        m = re.fullmatch(r"clip(\d+)", str(c.get("id") or ""))
+        if m:
+            n = max(n, int(m.group(1)))
+    return n
 
 
 def get(jid):
@@ -1473,6 +1490,11 @@ def _expire_loop():
             expire_videos()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
+        try:
+            from . import trash
+            trash.purge()                # what has been in the Trash longer than PEAKCUT_TRASH_DAYS goes for good
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
         time.sleep(300)
 
 
@@ -1914,7 +1936,7 @@ def _run_job(job):
                     keep.append(c)
             found = keep
         for c in found:
-            c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
+            c.update(id=f"clip{last_clip_number(job) + 1:02d}", start=round(c["start"] + shift, 2),
                      end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
                      captions=o.get("captions", True), status="queued", version=0)
             if o.get("look"):
@@ -1945,7 +1967,7 @@ def _run_job(job):
                 continue
             taken.append(c)
         for c in sorted(taken, key=lambda c: c["start"]):
-            c.update(id=f"clip{len(job['clips']) + 1:02d}", style=o["style"], layout=o["layout"],
+            c.update(id=f"clip{last_clip_number(job) + 1:02d}", style=o["style"], layout=o["layout"],
                      captions=o.get("captions", True), status="queued", version=0)
             if o.get("look"):
                 c.update(look=o["look"], template=o.get("template", "") if o.get("template") != templates.AUTO_ID else "")
@@ -2127,9 +2149,7 @@ def add_range(jid, a, b, hook=""):
     text = " ".join(w["w"] for w in words if a <= w["s"] <= b)
     name = (" ".join(text.split()[:8]) + "…") if text.strip() else (job.get("title") or "Hand-made clip")
     heading = " ".join(str(hook or "").split())[:80]
-    n = len(job["clips"]) + 1
-    while any(c["id"] == f"clip{n:02d}" for c in job["clips"]):
-        n += 1
+    n = last_clip_number(job) + 1
     clip = {"id": f"clip{n:02d}", "start": round(a, 2), "end": round(b, 2), "score": 0, "category": "other",
             "hook": (heading or name)[:80], "title": name[:100], "description": "", "hashtags": [], "highlight_words": [],
             "reason": "Clipped by hand.", "asked": True, "hand": True, "style": o.get("style") or DEFAULTS["style"],

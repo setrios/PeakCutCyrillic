@@ -1391,7 +1391,7 @@ def recover(job):
         s.words = json.loads((s.dir / "words.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         s.words = []
-    s.n = len(job["clips"])
+    s.n = jobs.last_clip_number(job)
     todo = [k for k in job["clips"] if k.get("status") == "queued"]
     for k in todo:
         jobs.submit_live(lambda k=k: s._render(k))
@@ -1463,7 +1463,7 @@ def _rebuild(job, cap):
     for k in ("review_end", "last_check", "started_at", "checks", "rejected", "tokens", "skipped"):
         if k in st:
             setattr(s, k, st[k])
-    s.n = max(int(st.get("n") or 0), len(job.get("clips", [])))
+    s.n = max(int(st.get("n") or 0), jobs.last_clip_number(job))
     try:
         words = json.loads((s.dir / "words.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
