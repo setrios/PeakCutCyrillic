@@ -142,11 +142,12 @@ ASR_MODEL_AR_URL = env("PEAKCUT_ASR_MODEL_AR_URL") or (
 ASR_MODEL_AR_SHA256 = (env("PEAKCUT_ASR_MODEL_AR_SHA256")
                        or "033ac7d886b3a4f04f66f3b8959456d7f4aa28ad4dae9da96a9cc716448efff9").strip().lower()
 # Russian and Ukrainian: NVIDIA's Parakeet TDT 0.6b v3, which hears both (and speakers who switch between them),
-# as published ready-made by the sherpa-onnx project. Downloaded only when asked for. As with Arabic, the file's
-# fingerprint is checked, so a mirror set with PEAKCUT_ASR_MODEL_RU_URL must hold the very same file.
+# as made ready for sherpa-onnx, downloaded from Hugging Face (the same file the sherpa-onnx project publishes).
+# Downloaded only when asked for. As with Arabic, the file's fingerprint is checked, so another link set with
+# PEAKCUT_ASR_MODEL_RU_URL must hold the very same file.
 ASR_MODEL_RU = env("PEAKCUT_ASR_MODEL_RU", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8")
 ASR_MODEL_RU_URL = env("PEAKCUT_ASR_MODEL_RU_URL") or (
-    f"https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{ASR_MODEL_RU}.tar.bz2")
+    f"https://huggingface.co/onemira/parakeet-tdt-0.6b-v3-onnx/resolve/main/{ASR_MODEL_RU}.tar.bz2")
 ASR_MODEL_RU_SHA256 = (env("PEAKCUT_ASR_MODEL_RU_SHA256")
                        or "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9").strip().lower()
 # Compress clips on a graphics chip (Intel Quick Sync or an AMD Radeon card) when ffmpeg can use one. 0: processor only.
@@ -188,9 +189,10 @@ SESSION_DAYS = int(env("PEAKCUT_SESSION_DAYS", "30"))
 # on your own computer. On a server that other people can reach, set PEAKCUT_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
 ACCOUNTS = env("PEAKCUT_ACCOUNTS", "0") == "1"
-# The two buttons along the top of the dashboard: the project's code, and where to follow its maker (feedback goes
-# there too). Set either to an empty value to hide that button, or point them at your own pages in a fork.
+# The links along the top of the dashboard: the project's code, and where to support it. Feedback goes to the
+# maker's Instagram. Set any to an empty value to hide it, or point them at your own pages in a fork.
 REPO_URL = env("PEAKCUT_REPO_URL", "https://github.com/haziqahmedqasmi/peakcut").strip()
+SUPPORT_URL = env("PEAKCUT_SUPPORT_URL", "https://haziqqasmi.com/membership").strip()
 FOLLOW_URL = env("PEAKCUT_FOLLOW_URL", "https://www.instagram.com/haziq.builds/").strip()
 
 # ---------------------------------------------------------------- limits (per user, and for the whole server)
@@ -290,6 +292,11 @@ def _read_google_client() -> tuple:
     return "", ""
 
 
+# LinkedIn asks every request which month's version of its API it was written for (YYYYMM). Each version works for at
+# least a year; set a newer one here if LinkedIn says this one has ended.
+LINKEDIN_VERSION = (env("PEAKCUT_LINKEDIN_VERSION") or "202611").strip()
+
+
 # ---------------------------------------------------------------- video
 MAX_SOURCE_HEIGHT = 1080
 OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30
@@ -297,7 +304,7 @@ OUT_W, OUT_H, OUT_FPS = 1080, 1920, 30
 
 # The release people are told about: the What's new pop-up (web/index.html WN_VER is the same string), the bell
 # notice every account gets once, and the "new version" note an open page shows when it is older than this.
-RELEASE = "2026-11-26"
+RELEASE = "2026-12-12"
 RELEASE_NOTICE = env("PEAKCUT_RELEASE_NOTICE", "1") == "1"
 
 # https served by PeakCut itself, without a web server in front: both files set, and the site answers on https.
