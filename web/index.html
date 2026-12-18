@@ -1394,15 +1394,41 @@ dialog[open]{animation:fadein .16s ease}
 .rv-b{width:46px;height:46px;border-radius:50%;border:0;background:rgba(30,22,18,.62);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease}
 .rv-b svg{width:21px;height:21px}
 .rv-b:hover{background:rgba(30,22,18,.88)}.rv-b.bad:hover{background:var(--bad)}.rv-b.ok:hover{background:var(--good)}
-.rv-seek{position:absolute;left:0;right:0;bottom:0;width:100%;height:20px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;touch-action:none;z-index:2;--p:0%}
-.rv-seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),rgba(255,255,255,.32) var(--p))}
-.rv-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff}
-.rv-seek::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),rgba(255,255,255,.32) var(--p))}
-.rv-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.rv-seek{position:absolute;left:0;right:0;bottom:0;height:20px;display:flex;align-items:center;cursor:pointer;touch-action:none;z-index:2;--p:0%}
+.rv-seek i{display:block;width:100%;height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),rgba(255,255,255,.32) var(--p));transition:height .15s ease}
+.rv-seek:hover i,.rv-seek.on i{height:7px}
 .rv-end{flex-direction:column;gap:8px;padding:24px;text-align:center;color:var(--frame-text)}
 .rv-end svg{width:34px;height:34px;color:#3DDC97}
 .rv-end b{font-size:18px;font-weight:700}.rv-end span{font-size:13px;color:var(--frame-dim);max-width:300px}
-@media (max-width:760px){.rv-keys{display:none}.rv-feed{border-radius:var(--r)}.rv-card{width:100%;aspect-ratio:auto}}
+.rv-back{display:none}
+/* on a phone the clip takes the whole screen: no header or menu, just a back arrow, the streamer picker and the count,
+   see-through, on top of it */
+@media (max-width:900px){
+  :root:has(.app.review){overscroll-behavior:none}
+  body:has(.app.review){background:#000}
+  .app.review{height:100dvh;background:#000}
+  .app.review .topbar,.app.review #vbanner,.app.review #heroSlot,body:has(.app.review) #selbar{display:none}
+  .app.review main{height:100dvh;overflow:hidden;background:#000;scrollbar-gutter:auto}
+  .app.review .content{padding:0;margin:0;max-width:none}
+  #rv{position:relative;height:100dvh}
+  .rv-feed{height:100%;border-radius:0;background:#000}
+  .rv-card{width:100%;aspect-ratio:auto}
+  .rv-top{position:absolute;left:0;right:0;top:0;z-index:3;gap:8px;margin:0;padding:calc(10px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+  .rv-back,.rv-top select,.rv-n{height:40px;border:0;border-radius:999px;background:rgba(20,14,11,.4);color:#fff;pointer-events:auto}
+  .rv-back{display:grid;place-items:center;width:40px;flex:none;padding:0;cursor:pointer}
+  .rv-back svg{width:20px;height:20px;transform:rotate(180deg)}
+  .rv-top select,.rv-top select:hover{color:#fff;max-width:46%;padding:0 34px 0 14px;font-size:16px;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;
+    background:rgba(20,14,11,.4) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center/12px 8px}
+  .rv-top select option{color:var(--text);background:#fff}
+  .rv-n{display:flex;align-items:center;padding:0 14px;white-space:nowrap;pointer-events:none}
+  .rv-n:empty,.rv-keys{display:none}
+  .rv-b,.rv-b:hover{background:rgba(20,14,11,.4)}
+  .rv-stamp{top:calc(72px + env(safe-area-inset-top))}
+  .rv-info{bottom:0;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+  .rv-side{bottom:calc(112px + env(safe-area-inset-bottom))}
+  .rv-seek{height:calc(28px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+  body:has(.app.review) #toasts,body:has(.app.review) #toasts[popover]{inset:calc(60px + env(safe-area-inset-top)) 10px auto 10px;width:auto;align-items:center}
+}
 
 /* ---- Trash */
 .bin-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;color:var(--dim);font-size:13px;font-weight:500}
@@ -4169,6 +4195,8 @@ function go(v, tab, fromHistory) {
     if (jid !== S.stu.jid || cid !== S.stu.cid) { S.stu.jid = jid; S.stu.cid = cid; S.stu.d = null; S.stu.sel = "video"; }
   }
   $("#app").classList.toggle("studio", v === "studio");           // the sidebar slides away, the page fills the screen
+  if (v === "review" && S.view !== "review") S.rv.from = S.view === "studio" ? "library" : S.view;     // its back arrow goes there
+  $("#app").classList.toggle("review", v === "review");           // on a phone, the clip fills the screen
   if (v !== "studio") stuStop();
   rvClose();                                   // the Review feed stops its videos (and opens again below if asked)
   S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
@@ -5899,11 +5927,12 @@ const rvKey = it => it.j + ":" + it.c;
 const rvFind = it => { const j = jobOf(it.j); return [j, j?.clips.find(x => x.id === it.c)]; };
 function rvOpen() {
   rvClose();
+  if (S.rv.who && S.rv.who !== "-" && !S.creators.some(c => c.id === S.rv.who)) S.rv.who = "";     // that streamer was deleted
   S.rv.items = rvPick(); S.rv.keys = new Set(S.rv.items.map(rvKey));
   const el = $("#rv"); if (!el) return;
   const n = c => S.jobs.filter(j => j.creator === c).reduce((t, j) => t + j.clips.filter(rvIsNew).length, 0);
   const who = [["", `All streamers`], ...S.creators.map(c => [c.id, c.name]), ["-", "No streamer"]];
-  el.innerHTML = `<div class="rv-top"><select id="rvwho" aria-label="Whose clips">${who.map(([k, l]) =>
+  el.innerHTML = `<div class="rv-top"><button type="button" class="rv-back" data-act="go" data-v="${esc(S.rv.from || "overview")}" aria-label="Leave Review">${ic("arrowr")}</button><select id="rvwho" aria-label="Whose clips">${who.map(([k, l]) =>
       `<option value="${esc(k)}"${k === S.rv.who ? " selected" : ""}>${esc(l)}${k ? ` (${n(k === "-" ? null : k)})` : ""}</option>`).join("")}</select>
       <span class="rv-n" id="rvn"></span><span class="grow"></span><span class="rv-keys">↑ ↓ next · ← trash · Space pause · M sound</span></div>
     <div class="rv-feed" id="rvfeed">${S.rv.items.map(rvItem).join("")}<section class="rv-end" id="rvend"></section></div>`;
@@ -5929,7 +5958,7 @@ function rvItem(it) {
         <button type="button" class="rv-b bad" data-rv="trash" title="Move to Trash (←)" aria-label="Move to Trash">${ic("trash")}</button>
         <button type="button" class="rv-b" data-act="openclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}" title="Open: title, caption, posting" aria-label="Open this clip">${ic("sliders")}</button>
         <button type="button" class="rv-b ok" data-rv="keep" title="Keep it, next (↓)" aria-label="Keep it and go to the next">${ic("check")}</button></div>
-      <input type="range" class="rv-seek" min="0" max="1000" value="0" step="1" aria-label="Move through the clip"></div></section>`;
+      <div class="rv-seek" role="slider" aria-label="Move through the clip" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div></section>`;
 }
 function rvEnd() {          // the last screen: what is left, or that there is nothing to review
   const e = $("#rvend"); if (!e) return;
@@ -5942,6 +5971,7 @@ function rvEnd() {          // the last screen: what is left, or that there is n
 }
 function rvSize() {          // the feed fills the screen below the page's header (which can change: a notice closed)
   const f = $("#rvfeed"); if (!f) return;
+  if (stuPhone()) { if (f.style.height) f.style.height = ""; return; }      // a phone: the whole screen (the styles do it)
   const h = Math.max(380, Math.round(innerHeight - f.getBoundingClientRect().top - 12)) + "px";
   if (f.style.height !== h) f.style.height = h;
 }
@@ -5980,7 +6010,7 @@ function rvTick() {          // the bar along the bottom follows the clip playin
     if (S.view !== "review") return;
     if (++n % 30 === 0 && !$("#main").scrollTop) rvSize();     // twice a second: still filling the screen?
     const s = S.rv.cur, v = rvVid(s), r = s?.querySelector(".rv-seek");
-    if (v && r && !S.rv.seeking && v.duration) { const p = v.currentTime / v.duration; r.value = Math.round(p * 1000); r.style.setProperty("--p", (p * 100).toFixed(2) + "%"); }
+    if (v && r && !S.rv.seeking && v.duration) r.style.setProperty("--p", (v.currentTime / v.duration * 100).toFixed(2) + "%");
     S.rv.raf = requestAnimationFrame(step);
   };
   S.rv.raf = requestAnimationFrame(step);
@@ -6033,11 +6063,16 @@ function rvBack(s, it, next, was) {  // put a trashed card back where it was, an
 function rvWireItem(s) {
   if (!s.classList.contains("rv-it")) return;
   const card = s.querySelector(".rv-card"), v = rvVid(s), r = s.querySelector(".rv-seek"), stamp = s.querySelector(".rv-stamp");
-  r.addEventListener("pointerdown", () => { S.rv.seeking = true; });
-  r.addEventListener("input", () => { if (v.duration) { v.currentTime = r.value / 1000 * v.duration; r.style.setProperty("--p", r.value / 10 + "%"); } });
-  r.addEventListener("change", () => { S.rv.seeking = false; });
-  r.addEventListener("pointerup", () => { S.rv.seeking = false; });
-  r.addEventListener("pointercancel", () => { S.rv.seeking = false; });
+  // The bar: press or drag anywhere along it (a browser's own slider needs a handle to be dragged on an iPhone)
+  const seek = e => {
+    const b = r.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width));
+    r.style.setProperty("--p", (p * 100).toFixed(2) + "%"); r.setAttribute("aria-valuenow", Math.round(p * 100));
+    if (v.duration) v.currentTime = Math.min(p * v.duration, v.duration - 0.05);      // not the very end: that would loop
+  };
+  const let_go = () => { S.rv.seeking = false; r.classList.remove("on"); };
+  r.addEventListener("pointerdown", e => { if (e.button > 0) return; S.rv.seeking = true; r.classList.add("on"); r.setPointerCapture(e.pointerId); seek(e); });
+  r.addEventListener("pointermove", e => { if (r.classList.contains("on")) seek(e); });
+  r.addEventListener("pointerup", let_go); r.addEventListener("pointercancel", let_go);
   s.querySelectorAll("[data-rv]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
     if (b.dataset.rv === "trash") return rvTrash(s);
@@ -6047,7 +6082,7 @@ function rvWireItem(s) {
   // Swipe left to trash: the card follows the finger sideways; up and down stays the page's own scrolling
   let x0 = 0, y0 = 0, dx = 0, mode = "", moved = false;
   card.addEventListener("pointerdown", e => {
-    if (e.target.closest("button, input") || e.button > 0) return;
+    if (e.target.closest("button, .rv-seek") || e.button > 0) return;
     x0 = e.clientX; y0 = e.clientY; dx = 0; mode = "maybe"; moved = false;
   });
   card.addEventListener("pointermove", e => {
@@ -6071,7 +6106,7 @@ function rvWireItem(s) {
   };
   card.addEventListener("pointerup", end); card.addEventListener("pointercancel", end);
   card.addEventListener("click", e => {          // a tap pauses or plays (not the end of a swipe, not a button)
-    if (moved || e.target.closest("button, input")) { moved = false; return; }
+    if (moved || e.target.closest("button, .rv-seek")) { moved = false; return; }
     if (v.paused) { s.classList.remove("paused"); v.play().catch(() => {}); } else { v.pause(); s.classList.add("paused"); }
   });
 }
@@ -7436,7 +7471,8 @@ async function drawSettings() {
 async function saveSettings() { const d = {}; $$("#sform [data-s]").forEach(i => d[i.dataset.s] = i.value); await send("/api/settings", d, "PUT"); }
 
 /* ============================================================ clip editor */
-function openClip(jid, cid) { D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
+function openClip(jid, cid) { if (S.view === "review") rvVid(S.rv.cur)?.pause();     // its form plays the clip itself: never both at once
+  D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(true); $("#clipdlg").showModal(); }
 function drawClipDlg(full) {
   const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
   if (!c) { if (dlg.open) dlg.close(); return; }
