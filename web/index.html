@@ -1366,6 +1366,44 @@ dialog[open]{animation:fadein .16s ease}
   .set-sec h2{font-size:16px}
   .ai-big{font-size:24px}
 }
+/* ---- Review: a TikTok-style feed of new clips */
+.badge.rvb{top:auto;bottom:10px;left:10px;display:inline-flex;align-items:center;gap:4px}
+.badge.rvb svg{width:12px;height:12px}
+.badge.rvb.new{background:var(--brand);color:var(--brand-ink)}.badge.rvb.ok{background:var(--good);color:#fff}
+.rv-seg button{flex-direction:column}
+.rv-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rv-top select{width:auto;max-width:60%;height:36px;border-radius:var(--r-sm);border:1px solid var(--line-2);background:#fff;color:var(--dim);font-size:13px;font-weight:500;padding:0 10px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+.rv-top select:hover{border-color:#D4CAC3;color:var(--text)}
+.rv-n{font-size:13px;font-weight:600;color:var(--dim)}
+.rv-keys{font-size:12px;color:var(--faint);white-space:nowrap}
+.rv-feed{position:relative;height:70vh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border-radius:var(--r-lg);background:#0E0A08;scrollbar-width:none}
+.rv-feed::-webkit-scrollbar{display:none}
+.rv-it,.rv-end{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center;align-items:center;position:relative;overflow:hidden}
+.rv-card{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.rv-card video{width:100%;height:100%;object-fit:contain;display:block;background:#000;pointer-events:none}
+.rv-stamp{position:absolute;top:26px;right:18px;transform:rotate(12deg);display:flex;align-items:center;gap:6px;border:3px solid var(--bad);color:#fff;background:rgba(211,52,63,.55);font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em;padding:4px 12px;border-radius:10px;opacity:0;pointer-events:none}
+.rv-stamp svg{width:20px;height:20px}
+.rv-pause{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:rgba(30,22,18,.6);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .15s ease;pointer-events:none}
+.rv-pause svg{width:30px;height:30px}.rv-it.paused .rv-pause{opacity:1}
+.rv-info{position:absolute;left:0;right:0;bottom:16px;padding:48px 72px 8px 14px;color:#fff;display:flex;flex-direction:column;gap:3px;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.62))}
+.rv-info b{font-size:15px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rv-info small{font-size:12px;color:rgba(255,255,255,.82);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-st{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--brand);color:var(--brand-ink);margin-bottom:2px}
+.rv-it.kept .rv-st{background:var(--good);color:#fff}
+.rv-side{position:absolute;right:10px;bottom:84px;display:flex;flex-direction:column;gap:12px;z-index:2}
+.rv-b{width:46px;height:46px;border-radius:50%;border:0;background:rgba(30,22,18,.62);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease}
+.rv-b svg{width:21px;height:21px}
+.rv-b:hover{background:rgba(30,22,18,.88)}.rv-b.bad:hover{background:var(--bad)}.rv-b.ok:hover{background:var(--good)}
+.rv-seek{position:absolute;left:0;right:0;bottom:0;width:100%;height:20px;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;touch-action:none;z-index:2;--p:0%}
+.rv-seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),rgba(255,255,255,.32) var(--p))}
+.rv-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff}
+.rv-seek::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),rgba(255,255,255,.32) var(--p))}
+.rv-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.rv-end{flex-direction:column;gap:8px;padding:24px;text-align:center;color:var(--frame-text)}
+.rv-end svg{width:34px;height:34px;color:#3DDC97}
+.rv-end b{font-size:18px;font-weight:700}.rv-end span{font-size:13px;color:var(--frame-dim);max-width:300px}
+@media (max-width:760px){.rv-keys{display:none}.rv-feed{border-radius:var(--r)}.rv-card{width:100%;aspect-ratio:auto}}
+
 /* ---- Trash */
 .bin-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;color:var(--dim);font-size:13px;font-weight:500}
 .bin-bar b{color:var(--text)}
@@ -3349,6 +3387,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       const tip = [making && `${making} video${making > 1 ? "s" : ""} being made`, rec && `${rec} stream${rec > 1 ? "s" : ""} recording`,
                    redo && `clips being made again in ${redo} video${redo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
       return w ? `<span class="working" title="${tip}"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
+    nav("review", navIc("eye", "review"), "Review", rvCount() ? `<span class="count" title="New clips to review">${rvCount()}</span>` : "") +
     nav("discover", navIc("radio", "discover"), "Streamers", S.creators.length ? `<span class="count" title="Your streamers">${S.creators.length}</span>` : "") +
     nav("campaigns", navIc("money", "campaigns"), "Campaigns", S.mc.list.length ? `<span class="count" title="Your campaigns">${S.mc.list.length}</span>` : "") +
     nav("studio", STU_IC, "Studio").replace('class="nav-item ', 'class="nav-item stu-nav ') +
@@ -3370,7 +3409,8 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       <button class="icon-btn bell" data-act="bell" title="Notifications" aria-label="Notifications${S.status.unread ? `, ${S.status.unread} new` : ""}" aria-haspopup="dialog">${ic("bell")}${S.status.unread ? `<span class="dotn">${S.status.unread > 9 ? "9+" : S.status.unread}</span>` : ""}</button></div>` : ""));
   const c = creator();
   const recording = S.creators.filter(x => x.live_job).length;
-  let title = {overview:"Home", library:"All videos", settings:"Settings", styles:"Styles", usage:"AI", discover:"Streamers", campaigns:"Campaigns", schedule:"Schedule", trash:"Trash", updates:"What's new"}[S.view] || "", sub = "", act = "";
+  let title = {overview:"Home", library:"All videos", settings:"Settings", styles:"Styles", usage:"AI", discover:"Streamers", campaigns:"Campaigns", schedule:"Schedule", trash:"Trash", review:"Review", updates:"What's new"}[S.view] || "", sub = "", act = "";
+  if (S.view === "review") sub = "Swipe left to trash a clip. Scroll on to keep it.";
   if (S.view === "trash") sub = `Deleted videos and clips wait here ${plural2(S.tr.days || 7, "day")}, then go for good.`;
   if (S.view === "usage") sub = "Your AI service and key, and what the AI has been used for.";
   if (S.view === "campaigns") sub = "Brands pay you per view.";
@@ -4077,7 +4117,7 @@ document.addEventListener("change", async e => {
   catch (err) { toast(err.message, "bad"); } finally { b.disabled = false; $(".pv", p).textContent = "Add to a creator"; }
 });
 
-const ROUTES = {overview: "", studio: "studio", library: "videos", settings: "settings", usage: "ai", styles: "styles", discover: "live", campaigns: "campaigns", schedule: "schedule", trash: "trash", updates: "updates"};
+const ROUTES = {overview: "", studio: "studio", library: "videos", settings: "settings", usage: "ai", styles: "styles", discover: "live", campaigns: "campaigns", schedule: "schedule", trash: "trash", review: "review", updates: "updates"};
 function pathFor(v, tab) {
   if (v.startsWith("c:")) return `/app/creators/${encodeURIComponent(v.slice(2))}${tab && tab !== "clips" ? "/" + tab : ""}`;
   if (v === "settings") return "/app/settings" + (tab ? "/" + tab : "");
@@ -4130,6 +4170,7 @@ function go(v, tab, fromHistory) {
   }
   $("#app").classList.toggle("studio", v === "studio");           // the sidebar slides away, the page fills the screen
   if (v !== "studio") stuStop();
+  rvClose();                                   // the Review feed stops its videos (and opens again below if asked)
   S.view = v; if (tab) S.ctab = tab; else if (!v.startsWith("c:")) S.ctab = "clips";
   if (v === "settings" && tab === "templates") v = "styles";                  // old links
   if (v === "settings") S.stab = setTabs().some(x => x[0] === tab) ? tab : setTabs()[0][0];
@@ -4156,6 +4197,7 @@ function go(v, tab, fromHistory) {
   else if (v === "studio") { view.innerHTML = `<div id="stu"></div>`; drawStudio(true); }
   else if (v === "schedule") { view.innerHTML = `<div id="sched"></div>`; schMarkSeen(); loadSchedule(); }
   else if (v === "trash") { view.innerHTML = `<div id="trash"></div>`; loadTrash(); }
+  else if (v === "review") { view.innerHTML = `<div id="rv"></div>`; rvOpen(); }
   else view.innerHTML = `<div id="stream"></div><div id="cbody"></div>`;   // the live player stays put across tabs: no restart, no rebuffer
   if ($("#add")) drawAdd(v === "overview" ? "hero" : "compact");
   if (v === "overview" && window.GradientASCII) { try { window._gaStop = GradientASCII($("#appAscii"), {colors: ["#ffb27a", "#ffffff", "#ffd2ae", "#ffe0c2", "#fff1e6"], shape: "horizon", lightMode: true, cellSize: 16, density: 0.8, glyphOpacity: 0.26, gradientOpacity: 0.32, glow: 0.06, grain: 0.06, mouseInteraction: false, clickEffect: "none"}); } catch {} }
@@ -4776,7 +4818,7 @@ function clipHtml(j, c) {
   const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
   return `<article class="clip ${sel().has(key) ? "picked" : ""}">
     <button class="shot" data-act="openclip" ${a} aria-label="Open clip: ${esc(c.title || c.hook)}">${body}
-      <span class="badge l ${scoreCls(c.score)}" title="${c.score ? "AI score" : "Made by hand"}">${c.score ? `Score ${c.score}` : "By hand"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
+      <span class="badge l ${scoreCls(c.score)}" title="${c.score ? "AI score" : "Made by hand"}">${c.score ? `Score ${c.score}` : "By hand"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${c.status === "done" ? rvBadge(c) : ""}${clipDots(c)}</button>
     <div class="clip-body">
       <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Untitled clip")}</div>
       ${c.status === "done" ? clipWhere(c, false, a) : ""}
@@ -5835,8 +5877,247 @@ async function trashUndo(kind, video, clip = "") {     // the "Undo" on the mess
   await tick(); if (S.view === "trash") loadTrash();
 }
 
+/* ============================================================ Review
+   A feed of the clips still marked New, oldest first, one screen each like TikTok: each plays by itself on a loop,
+   with a bar along the bottom to move through it. Swiping left (or the trash button, or ←) puts the clip in the
+   Trash; scrolling on to the next one marks it Approved (kept). Kept clips stay in the feed until it is opened again,
+   so scrolling back up can still trash one flicked past too fast. */
+const rvIsNew = c => c.status === "done" && c.review !== "approved";
+const rvCount = () => S.jobs.reduce((t, j) => t + j.clips.filter(rvIsNew).length, 0);
+const rvBadge = c => c.review === "approved" ? `<span class="badge rvb ok" title="You kept this clip">${ic("check")}Approved</span>`
+  : `<span class="badge rvb new" title="Not reviewed yet: it shows in Review">New</span>`;
+S.rv = {items: [], keys: new Set(), cur: null, muted: false, who: localStorage.getItem("rvWho") || "", obs: null, raf: 0, seeking: false};
+function rvPick() {          // the New clips to show, oldest first, for the streamer picked at the top
+  const out = [];
+  S.jobs.forEach(j => {
+    if (S.rv.who && (S.rv.who === "-" ? j.creator : j.creator !== S.rv.who)) return;
+    j.clips.forEach((c, i) => { if (rvIsNew(c)) out.push({j: j.id, c: c.id, t: c.made_at || j.created + i / 1000, state: "new"}); });
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+const rvKey = it => it.j + ":" + it.c;
+const rvFind = it => { const j = jobOf(it.j); return [j, j?.clips.find(x => x.id === it.c)]; };
+function rvOpen() {
+  rvClose();
+  S.rv.items = rvPick(); S.rv.keys = new Set(S.rv.items.map(rvKey));
+  const el = $("#rv"); if (!el) return;
+  const n = c => S.jobs.filter(j => j.creator === c).reduce((t, j) => t + j.clips.filter(rvIsNew).length, 0);
+  const who = [["", `All streamers`], ...S.creators.map(c => [c.id, c.name]), ["-", "No streamer"]];
+  el.innerHTML = `<div class="rv-top"><select id="rvwho" aria-label="Whose clips">${who.map(([k, l]) =>
+      `<option value="${esc(k)}"${k === S.rv.who ? " selected" : ""}>${esc(l)}${k ? ` (${n(k === "-" ? null : k)})` : ""}</option>`).join("")}</select>
+      <span class="rv-n" id="rvn"></span><span class="grow"></span><span class="rv-keys">↑ ↓ next · ← trash · Space pause · M sound</span></div>
+    <div class="rv-feed" id="rvfeed">${S.rv.items.map(rvItem).join("")}<section class="rv-end" id="rvend"></section></div>`;
+  $("#rvwho").onchange = e => { S.rv.who = e.target.value; localStorage.setItem("rvWho", S.rv.who); rvOpen(); };
+  const feed = $("#rvfeed");
+  [...feed.querySelectorAll(".rv-it")].forEach((s, i) => { s._it = S.rv.items[i]; });
+  S.rv.obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio >= 0.6) rvActivate(e.target); }), {root: feed, threshold: [0.6]});
+  feed.querySelectorAll(".rv-it, .rv-end").forEach(s => { S.rv.obs.observe(s); rvWireItem(s); });
+  rvSize(); rvEnd(); rvTick();
+  const first = feed.querySelector(".rv-it, .rv-end"); if (first) rvActivate(first);     // the first one plays straight away
+}
+function rvItem(it) {
+  const [j, c] = rvFind(it); if (!c) return "";
+  const m = `/media/${j.id}/`, cr = S.creators.find(x => x.id === j.creator);
+  return `<section class="rv-it" data-j="${esc(j.id)}" data-c="${esc(c.id)}"><div class="rv-card">
+      <video data-src="${m}${esc(c.file)}?v=${c.version}" poster="${m}${esc(c.cover)}?v=${c.version}" loop playsinline preload="none"></video>
+      <span class="rv-stamp">${ic("trash")}Trash</span><span class="rv-pause">${VP.play}</span>
+      <div class="rv-info"><span class="rv-st">New</span><b>${esc(c.title || c.hook || "Untitled clip")}</b>
+        <small>${[cr?.name, j.title].filter(Boolean).map(esc).join(" · ")}</small>
+        <small>${c.score ? `Score ${c.score} · ` : ""}${fmt(c.end - c.start)} · made ${ago(c.made_at || j.created)}</small></div>
+      <div class="rv-side">
+        <button type="button" class="rv-b" data-rv="sound" title="Sound (M)" aria-label="Sound on or off">${S.rv.muted ? VP.mute : VP.vol}</button>
+        <button type="button" class="rv-b bad" data-rv="trash" title="Move to Trash (←)" aria-label="Move to Trash">${ic("trash")}</button>
+        <button type="button" class="rv-b" data-act="openclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}" title="Open: title, caption, posting" aria-label="Open this clip">${ic("sliders")}</button>
+        <button type="button" class="rv-b ok" data-rv="keep" title="Keep it, next (↓)" aria-label="Keep it and go to the next">${ic("check")}</button></div>
+      <input type="range" class="rv-seek" min="0" max="1000" value="0" step="1" aria-label="Move through the clip"></div></section>`;
+}
+function rvEnd() {          // the last screen: what is left, or that there is nothing to review
+  const e = $("#rvend"); if (!e) return;
+  const left = S.rv.items.filter(x => x.state === "new").length, kept = S.rv.items.filter(x => x.state === "kept").length,
+        gone = S.rv.items.filter(x => x.state === "trashed").length;
+  e.innerHTML = !S.rv.items.length ? `${ic("check")}<b>Nothing new to review</b><span>New clips show up here as they are made, oldest first.</span>`
+    : left ? `<b>${plural2(left, "clip")} left above</b><span>Scroll up to see them.</span>`
+    : `${ic("check")}<b>All caught up</b><span>${[kept && `${plural2(kept, "clip")} kept`, gone && `${gone} moved to Trash`].filter(Boolean).join(", ")}. New clips show up here as they are made.</span>`;
+  const n = $("#rvn"); if (n) n.textContent = left ? `${plural2(left, "new clip")}` : "";
+}
+function rvSize() {          // the feed fills the screen below the page's header (which can change: a notice closed)
+  const f = $("#rvfeed"); if (!f) return;
+  const h = Math.max(380, Math.round(innerHeight - f.getBoundingClientRect().top - 12)) + "px";
+  if (f.style.height !== h) f.style.height = h;
+}
+addEventListener("resize", () => { if (S.view === "review") rvSize(); });
+function rvVid(s) { return s?.querySelector?.("video"); }
+function rvGo(s, smooth) {   // scroll the feed (only the feed, not the page around it) to this clip
+  const f = $("#rvfeed"); if (s && f) f.scrollTo({top: s.offsetTop, behavior: smooth ? "smooth" : "instant"});
+}
+function rvActivate(s) {
+  if (S.rv.cur === s) return;
+  const prev = S.rv.cur; S.rv.cur = s;
+  // moving on from a clip keeps it (Approved); going back up does not
+  if (prev?.isConnected && prev._it && (prev.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)) rvKeep(prev);
+  const near = new Set([s, s.previousElementSibling, s.nextElementSibling]);
+  $$("#rvfeed .rv-it").forEach(x => {
+    const v = rvVid(x);
+    if (near.has(x)) { if (!v.getAttribute("src")) { v.src = v.dataset.src; v.preload = "auto"; } }
+    else if (v.getAttribute("src")) { v.pause(); v.removeAttribute("src"); v.load(); }      // far away: let it go
+    if (x !== s) { v.pause(); x.classList.remove("paused"); }
+  });
+  rvPlay(); rvEnd();
+}
+function rvPlay() {
+  const s = S.rv.cur, v = rvVid(s); if (!v || $("#clipdlg").open) return;
+  v.muted = S.rv.muted; s.classList.remove("paused");
+  v.play().catch(() => {           // the browser wants sound off until the page is touched: play without it
+    if (v.muted) return;
+    S.rv.muted = true; rvSoundIcons(); v.muted = true; v.play().catch(() => {});
+  });
+}
+function rvSoundIcons() { $$("#rvfeed [data-rv=sound]").forEach(b => { b.innerHTML = S.rv.muted ? VP.mute : VP.vol; }); }
+function rvTick() {          // the bar along the bottom follows the clip playing
+  cancelAnimationFrame(S.rv.raf);
+  let n = 0;
+  const step = () => {
+    if (S.view !== "review") return;
+    if (++n % 30 === 0 && !$("#main").scrollTop) rvSize();     // twice a second: still filling the screen?
+    const s = S.rv.cur, v = rvVid(s), r = s?.querySelector(".rv-seek");
+    if (v && r && !S.rv.seeking && v.duration) { const p = v.currentTime / v.duration; r.value = Math.round(p * 1000); r.style.setProperty("--p", (p * 100).toFixed(2) + "%"); }
+    S.rv.raf = requestAnimationFrame(step);
+  };
+  S.rv.raf = requestAnimationFrame(step);
+}
+function rvClose() {
+  cancelAnimationFrame(S.rv.raf);
+  if (S.rv.obs) { S.rv.obs.disconnect(); S.rv.obs = null; }
+  $$("#rvfeed video").forEach(v => v.pause());
+  S.rv.cur = null;
+}
+async function rvKeep(s) {
+  const it = s._it; if (!it || it.state !== "new") return;
+  it.state = "kept"; s.classList.add("kept"); s.querySelector(".rv-st").textContent = "Approved";
+  const [, c] = rvFind(it); if (c) c.review = "approved";
+  drawShell(); rvEnd();
+  it.saving = true;                    // until the server has it, the page's own check doesn't undo it
+  try { await send(`/api/jobs/${it.j}/clips/${encodeURIComponent(it.c)}/review`, {state: "approved"}); }
+  catch (e) { it.state = "new"; s.classList.remove("kept"); s.querySelector(".rv-st").textContent = "New"; if (c) c.review = "new"; toast(e.message, "bad"); }
+  finally { it.saving = false; }
+}
+async function rvTrash(s) {         // off to the Trash: the card flies left, the next clip takes its place
+  const it = s._it; if (!it || it.state === "trashed") return;
+  const was = it.state, card = s.querySelector(".rv-card"), next = s.nextElementSibling;
+  it.state = "trashed"; rvVid(s)?.pause();
+  card.style.transition = "transform .22s ease, opacity .22s ease"; card.style.transform = "translateX(-130%) rotate(-14deg)"; card.style.opacity = "0";
+  await new Promise(r => setTimeout(r, 220));
+  const wasCur = S.rv.cur === s;
+  if (wasCur) S.rv.cur = null;
+  s.remove(); rvEnd();
+  if (wasCur && next?.isConnected) rvActivate(next);       // the next clip is in its place now: it plays
+  try {
+    await api(`/api/jobs/${it.j}/clips/${encodeURIComponent(it.c)}`, {method: "DELETE"});
+    const j = jobOf(it.j); if (j) j.clips = j.clips.filter(c => c.id !== it.c);
+    drawShell();
+    toast("Moved to Trash", "ok", ["Undo", async () => {
+      try { await send("/api/trash/restore", {kind: "clip", video: it.j, clip: it.c}); } catch (e) { return toast(e.message, "bad"); }
+      await tick(); rvBack(s, it, next, was);
+    }]);
+  } catch (e) { toast(e.message, "bad"); rvBack(s, it, next, was); }
+}
+function rvBack(s, it, next, was) {  // put a trashed card back where it was, and show it
+  const feed = $("#rvfeed"); if (!feed || S.view !== "review") return;
+  it.state = was === "kept" ? "kept" : "new";
+  const card = s.querySelector(".rv-card"); card.style.transition = "none"; card.style.transform = ""; card.style.opacity = "";
+  s.querySelector(".rv-stamp").style.opacity = "";
+  feed.insertBefore(s, next?.isConnected ? next : $("#rvend"));
+  S.rv.obs?.unobserve(s); S.rv.obs?.observe(s); rvGo(s);
+  S.rv.cur = null; rvActivate(s); rvEnd();                // it is the one on screen again, and plays
+}
+function rvWireItem(s) {
+  if (!s.classList.contains("rv-it")) return;
+  const card = s.querySelector(".rv-card"), v = rvVid(s), r = s.querySelector(".rv-seek"), stamp = s.querySelector(".rv-stamp");
+  r.addEventListener("pointerdown", () => { S.rv.seeking = true; });
+  r.addEventListener("input", () => { if (v.duration) { v.currentTime = r.value / 1000 * v.duration; r.style.setProperty("--p", r.value / 10 + "%"); } });
+  r.addEventListener("change", () => { S.rv.seeking = false; });
+  r.addEventListener("pointerup", () => { S.rv.seeking = false; });
+  r.addEventListener("pointercancel", () => { S.rv.seeking = false; });
+  s.querySelectorAll("[data-rv]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    if (b.dataset.rv === "trash") return rvTrash(s);
+    if (b.dataset.rv === "keep") return rvGo(s.nextElementSibling, true);
+    if (b.dataset.rv === "sound") { S.rv.muted = !S.rv.muted; rvSoundIcons(); if (rvVid(S.rv.cur)) rvVid(S.rv.cur).muted = S.rv.muted; }
+  }));
+  // Swipe left to trash: the card follows the finger sideways; up and down stays the page's own scrolling
+  let x0 = 0, y0 = 0, dx = 0, mode = "", moved = false;
+  card.addEventListener("pointerdown", e => {
+    if (e.target.closest("button, input") || e.button > 0) return;
+    x0 = e.clientX; y0 = e.clientY; dx = 0; mode = "maybe"; moved = false;
+  });
+  card.addEventListener("pointermove", e => {
+    if (!mode) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (mode === "maybe") {
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.2) { mode = "side"; moved = true; card.setPointerCapture(e.pointerId); card.style.transition = "none"; }
+      else if (Math.abs(my) > 10) { mode = ""; return; }
+      else return;
+    }
+    dx = mx < 0 ? mx : mx / 4;                   // to the right it barely gives: there is nothing there
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`;
+    stamp.style.opacity = Math.min(1, Math.max(0, -dx / 110));
+  });
+  const end = () => {
+    if (mode === "side") {
+      if (dx < -Math.min(120, card.offsetWidth * 0.3)) rvTrash(s);
+      else { card.style.transition = "transform .2s ease"; card.style.transform = ""; stamp.style.opacity = ""; }
+    }
+    mode = "";
+  };
+  card.addEventListener("pointerup", end); card.addEventListener("pointercancel", end);
+  card.addEventListener("click", e => {          // a tap pauses or plays (not the end of a swipe, not a button)
+    if (moved || e.target.closest("button, input")) { moved = false; return; }
+    if (v.paused) { s.classList.remove("paused"); v.play().catch(() => {}); } else { v.pause(); s.classList.add("paused"); }
+  });
+}
+function rvSync() {          // the page's data changed: clips deleted elsewhere leave, new ones join at the end
+  const feed = $("#rvfeed"); if (!feed) return;
+  feed.querySelectorAll(".rv-it").forEach(s => {
+    const it = s._it; if (!it || it.state === "trashed") return;
+    const c = rvFind(it)[1];
+    if (!c) {                                  // deleted from its form, or on another device: the next one takes its place
+      const cur = S.rv.cur === s, next = s.nextElementSibling;
+      if (cur) S.rv.cur = null;
+      s.remove();
+      if (cur && next) rvActivate(next);
+      return;
+    }
+    const st = c.review === "approved" ? "kept" : "new";       // changed on its form: the card says so
+    if (st !== it.state && !it.saving) { it.state = st; s.classList.toggle("kept", st === "kept"); s.querySelector(".rv-st").textContent = st === "kept" ? "Approved" : "New"; }
+  });
+  const add = rvPick().filter(x => !S.rv.keys.has(rvKey(x)));
+  add.forEach(it => {
+    S.rv.items.push(it); S.rv.keys.add(rvKey(it));
+    const t = document.createElement("template"); t.innerHTML = rvItem(it).trim();
+    const s = t.content.firstElementChild; if (!s) return;
+    s._it = it; feed.insertBefore(s, $("#rvend")); S.rv.obs?.observe(s); rvWireItem(s);
+  });
+  rvEnd();
+}
+$("#clipdlg").addEventListener("close", () => { if (S.view === "review") setTimeout(rvPlay, 0); });
+document.addEventListener("visibilitychange", () => {     // another tab or app in front: the clip waits, and carries on after
+  if (S.view !== "review") return;
+  if (document.hidden) rvVid(S.rv.cur)?.pause(); else if (!S.rv.cur?.classList.contains("paused")) rvPlay();
+});
+document.addEventListener("keydown", e => {
+  if (S.view !== "review" || !$("#rvfeed") || $("dialog[open]") || e.target.closest?.("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const s = S.rv.cur, k = e.key;
+  if (k === "ArrowDown" || k === "PageDown" || k === "j") rvGo(s?.nextElementSibling, true);
+  else if (k === "ArrowUp" || k === "PageUp" || k === "k") rvGo(s?.previousElementSibling, true);
+  else if ((k === "ArrowLeft" || k === "Delete" || k === "Backspace") && s?.classList.contains("rv-it")) rvTrash(s);
+  else if (k === " " && rvVid(s) && !e.target.closest?.("button")) { const v = rvVid(s); if (v.paused) { s.classList.remove("paused"); v.play().catch(() => {}); } else { v.pause(); s.classList.add("paused"); } }
+  else if (k === "m" || k === "M") { S.rv.muted = !S.rv.muted; rvSoundIcons(); if (rvVid(s)) rvVid(s).muted = S.rv.muted; }
+  else return;
+  e.preventDefault();
+});
+
 /* ============================================================ Schedule
-   Every post on one page: which clip goes out on YouTube, Instagram or TikTok, on which day and at what time.
+Every post on one page: which clip goes out on YouTube, Instagram or TikTok, on which day and at what time.
    Week view: a column per day, drag a waiting post to another day to move it (same time of day). List view: the same
    posts as a table. Click a post for its actions: change the time, post now, cancel, retry, open the live post. */
 const SCH_DAY = 86400000;
@@ -7189,6 +7470,8 @@ function drawClipDlg(full) {
         <div class="ce3-f"><label>Title <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Write again with AI</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="What the post is called"></div>
         <div class="ce3-f"><label>Caption</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Write a caption">${esc(c.description)}</textarea></div>
         <div class="ce3-f"><label>Hashtags</label><input data-tx="hashtags" value="${esc((c.hashtags || []).map(t => "#" + t).join(" "))}" placeholder="#gaming #clips"></div>
+        ${c.status === "done" ? `<div class="ce3-f"><label>Review</label><div class="seg rv-seg" role="group" aria-label="Review">${[["new", "New", "Shows in Review"], ["approved", "Approved", "You kept it"]].map(([k, l, h]) =>
+          `<button type="button" data-act="cdreview" data-j="${j.id}" data-c="${esc(c.id)}" data-k="${k}" aria-pressed="${c.review === k}">${l}<small>${h}</small></button>`).join("")}</div></div>` : ""}
         ${["done", "error"].includes(c.status) ? `<div class="ce3-f"><label>Style</label><div class="ce3-tpl">${tplChip("cd_tpl", tplOf(c.template) ? c.template : "", {made: !tplOf(c.template)})}
           <button class="btn sm primary" data-act="cdremake" hidden>${ic("scissors")}Make again</button></div>
           ${c.soft ? `<p class="hq-note">${ic("warn")}This video is low quality, so the zoomed-in part may look soft.</p>` : ""}</div>` : ""}
@@ -8978,6 +9261,7 @@ async function tick() {
     if (got.ai) S.status.ai = got.ai;
     if (got.unread != null) { const more = got.unread > (S.status.unread || 0); S.status.unread = got.unread; if (more) checkNew(); }
     if (got.trash != null) { const was = S.trashN; S.trashN = got.trash; if (S.view === "trash" && was !== got.trash) loadTrash(); }
+    if (S.view === "review") rvSync();
     if (S.view === "overview") { S.overview = await api("/api/overview"); S.ovAt = Date.now(); loadRising(); }
     if (creatorId() && !creator()) return go("overview");
     render();
@@ -9204,6 +9488,12 @@ document.addEventListener("click", async e => {
     if (a === "pwsave") {
       await send("/api/auth/password", {current:$("#pw_cur")?.value || "", new:$("#pw_new").value});
       toast("Password changed. Other devices were signed out.", "ok"); return drawSettings();
+    }
+    if (a === "cdreview") {               // the clip's form: New (shows in Review) or Approved (kept)
+      await send(`/api/jobs/${d.j}/clips/${encodeURIComponent(d.c)}/review`, {state: d.k});
+      const c = jobOf(d.j)?.clips.find(x => x.id === d.c); if (c) c.review = d.k;
+      $$("#clipdlg .rv-seg button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === d.k)));
+      render(); if (S.view === "review") rvSync(); return toast(d.k === "approved" ? "Marked as approved" : "Marked as new: it shows in Review", "ok");
     }
     if (a === "trplay") {                 // a clip in the Trash plays in its own card, to decide before restoring it
       b.classList.remove("can"); b.removeAttribute("data-act");

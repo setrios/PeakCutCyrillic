@@ -192,6 +192,7 @@ def public(job) -> dict:
                     for c in job["clips"] if c.get("status") != "dropped"]
     for o in out["clips"]:                  # the Studio's layer: only whether it's there (its words come with /studio/layers)
         c = next((x for x in job["clips"] if x["id"] == o["id"]), {})
+        o["review"] = review_state(c)
         if c.get("layers"):
             o["layers"] = {"file": c["layers"].get("file"), "ok": layers_ready(job, c)}
     if job.get("kind") != "live" and job.get("status") == "done":
@@ -525,14 +526,35 @@ def update_text(jid, cid, changes: dict):
     return clip
 
 
+REVIEW = ("new", "approved")      # a clip's review flag: New until the person keeps it (in Review, or on its card)
+
+
+def review_state(clip) -> str:
+    """New (made, not looked at yet) or Approved (kept). Clips from before Review existed are New."""
+    return "approved" if clip.get("review") == "approved" else "new"
+
+
+def set_review(jid, cid, state: str) -> bool:
+    """Mark a clip New or Approved. False when there is no such clip."""
+    job = get(jid)
+    clip = next((c for c in job["clips"] if c["id"] == cid), None) if job else None
+    if not clip or state not in REVIEW:
+        return False
+    if clip.get("review", "new") != state:
+        clip["review"] = state
+        save(job)
+    return True
+
+
 def copy_clip(jid, cid, changes: dict):
     """A new clip from this one, with the changes: the original and where it was posted stay as they are."""
     job = _jobs[jid]
     clip = next(c for c in job["clips"] if c["id"] == cid)
     n = 2
-    while any(c["id"] == f"{cid}-{n}" for c in job["clips"]):
+    while any(c["id"] == f"{cid}-{n}" for c in job["clips"] + job.get("trash", [])):   # nor the name of one in the Trash
         n += 1
-    new = {k: v for k, v in clip.items() if k not in ("posts", "file", "cover", "made_at")}
+    # a new clip: not posted yet, and New until it is reviewed
+    new = {k: v for k, v in clip.items() if k not in ("posts", "file", "cover", "made_at", "review")}
     new.update(id=f"{cid}-{n}", status="queued", error=None, asked=True)   # its version carries on: no second listen, no auto-post
     job["clips"].insert(job["clips"].index(clip) + 1, new)
     save(job)

@@ -72,6 +72,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
   A clip in the Trash moves from its video's `clips` to its `trash` list, a whole video moves out of `jobs._jobs`
   into `jobs._trashed`, so nothing else has to skip them. New clip names come from `jobs.last_clip_number`, which
   counts the Trash, so a new clip never takes the files of one that may come back.
+- **Every clip is New until kept**: `clip["review"]` is "approved" once the person keeps it (scrolling past it in
+  the Review feed, or on its form); missing means New (`jobs.review_state`). A copy of a clip starts New.
 - **Clips are rendered in a short temporary folder** and moved into place (`render.render_clip`): ffmpeg's caption
   step cannot open paths longer than 260 characters on Windows.
 - **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real

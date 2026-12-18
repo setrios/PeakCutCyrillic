@@ -53,6 +53,7 @@ def main() -> int:
                 ("a day-long video in little memory", ["tests/test_longvideo.py"]),
                 ("deleting and bulk actions", ["tests/test_delete.py"]),
                 ("the Trash: restore what was deleted, empty it, gone after 7 days", ["tests/test_trash.py"]),
+                ("Review: clips are New until kept (Approved)", ["tests/test_review.py"]),
                 ("saving a video when Windows says busy", ["tests/test_jobsave.py"]),
                 ("your own big text on the clips", ["tests/test_bigtext.py"]),
                 ("hashtags made without an AI", ["tests/test_hashtags.py"]),

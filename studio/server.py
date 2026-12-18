@@ -1393,6 +1393,18 @@ def edit_clip_text(jid: str, cid: str, body: dict = Body(...)):
     return jobs.public(job)
 
 
+@app.post("/api/jobs/{jid}/clips/{cid}/review")
+def clip_review(jid: str, cid: str, body: dict = Body(...)):
+    """Mark a clip New or Approved (kept): from the Review feed, or the clip's own form."""
+    _throttle("review:" + ctx.uid(), 1200, 600)
+    state = body.get("state")
+    if state not in jobs.REVIEW:
+        raise HTTPException(400, "Say new or approved.")
+    if not jobs.set_review(jid, cid, state):
+        raise HTTPException(404, "No such clip")
+    return {"ok": True, "review": state}
+
+
 @app.post("/api/jobs/{jid}/clips/{cid}/copy")
 def copy_clip(jid: str, cid: str, body: dict = Body(...)):
     job = _job_or_404(jid)
