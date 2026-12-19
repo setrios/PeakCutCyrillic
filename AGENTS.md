@@ -74,6 +74,9 @@ are there, and only then offer to delete the old folder. Never delete anything w
   counts the Trash, so a new clip never takes the files of one that may come back.
 - **Every clip is New until kept**: `clip["review"]` is "approved" once the person keeps it (scrolling past it in
   the Review feed, or on its form); missing means New (`jobs.review_state`). A copy of a clip starts New.
+- **Sound and picture are cut together** by `media.open_at`, which opens the video some seconds early and cuts both on
+  one clock. Never move one of them to zero by itself (`PTS-STARTPTS`) after a seek: in a recorded stream the picture can
+  arrive up to a few seconds after the sound, and that gap becomes a clip out of step (`tests/test_clip_start.py`).
 - **Clips are rendered in a short temporary folder** and moved into place (`render.render_clip`): ffmpeg's caption
   step cannot open paths longer than 260 characters on Windows.
 - **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real

@@ -584,6 +584,25 @@ def frames(video: Path, n: int = 12) -> list:
         return [f.read_bytes() for f in sorted(Path(t).glob("f*.jpg"))]
 
 
+OPEN_EARLY = 10           # seconds a video is opened before the moment wanted (more than any usual keyframe distance)
+
+
+def open_at(start: float, dur: float) -> tuple:
+    """How to open `dur` seconds of a video from `start`, sound and picture in step: (ffmpeg's options to put before
+    -i, the filter its picture goes through first, the filter its sound goes through first).
+
+    A picture can only be read from a keyframe on, and in a recorded stream (.ts) ffmpeg often lands just after the
+    one it needed: the sound then starts at the moment asked for and the picture up to two seconds later. Moving each
+    to zero by itself closed that gap and put the picture that much ahead of the sound. So the video is opened some
+    seconds early, and both are cut at the same moment of the same clock: neither is ever moved against the other."""
+    start, dur = max(0.0, float(start)), float(dur)
+    early = round(min(start, OPEN_EARLY), 3)
+    cut = f"start={early:.3f}:end={early + dur:.3f}"
+    return (["-ss", f"{start - early:.3f}", "-t", f"{early + dur + 1:.3f}"],
+            f"trim={cut},setpts=PTS-{early:.3f}/TB",
+            f"atrim={cut},asetpts=PTS-{early:.3f}/TB,aresample=async=1:first_pts=0")     # (a hole in the sound stays silent, not closed up)
+
+
 def probe(path: Path) -> dict:
     out = run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)])
     data = json.loads(out)

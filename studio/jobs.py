@@ -824,6 +824,11 @@ def sources_of(creator_id, limit=8) -> list:
 TRIM_ROOM = float(config.env("PEAKCUT_TRIM_ROOM", "10"))   # seconds drawn either side of a clip: a re-trim inside them is a quick cut
 
 
+# Part of what says a kept drawing can be used again. Change it when the way clips are cut changes, so drawings kept from
+# before are made again ("sync": until 19 Dec 2026 the picture could come out ahead of the sound, see media.open_at).
+DRAWN = "sync"
+
+
 def _draw_key(job, clip) -> str:
     """Everything a clip's drawing depends on besides its start and end: when this is unchanged, a re-trim inside
     its wider drawing needs nothing drawn again."""
@@ -832,7 +837,7 @@ def _draw_key(job, clip) -> str:
     extras = creators.clip_extras(who, job.get("campaign")) if (who or job.get("campaign")) else None
     tl = ((who or {}).get("cap_lang") if job.get("kind") == "live" else o.get("cap_lang")) or ""
     return json.dumps([clip.get(k) for k in ("look", "style", "layout", "template", "hook", "captions", "highlight_words")]
-                      + [tl, extras], sort_keys=True, default=str)
+                      + [tl, extras, DRAWN], sort_keys=True, default=str)
 
 
 def can_cut(job, clip) -> bool:
@@ -888,7 +893,7 @@ def layer_key(clip):
     """What the Studio's raw layer depends on: the clip's moment and its picture (not its captions or heading)."""
     look = clip.get("look") if isinstance(clip.get("look"), dict) else {}
     pic = {k: look.get(k) for k in ("layout", "cam", "cam_src", "cam_style", "game_src", "video")}
-    return [round(clip["start"], 2), round(clip["end"], 2), clip.get("template"), json.dumps(pic, sort_keys=True), "L2"]
+    return [round(clip["start"], 2), round(clip["end"], 2), clip.get("template"), json.dumps(pic, sort_keys=True), "L2", DRAWN]
 
 
 def layers_ready(job, clip) -> bool:

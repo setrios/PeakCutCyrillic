@@ -36,11 +36,12 @@ def _even(v):
 def _read(src, start, dur, prefilter, aw, ah, fps, nice):
     """The clip's frames, small, as the render will see them (same seek, same filters, same frame numbers)."""
     import numpy as np
-    from .media import NO_WINDOW
-    cmd = [*nice, "ffmpeg", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src), "-an",
-           # the first frame is put at zero before the frame rate is fixed, exactly as graph() does: a frame
-           # number here has to be the same frame number there
-           "-vf", f"{prefilter}setpts=PTS-STARTPTS,fps={fps},scale={aw}:{ah}:flags=fast_bilinear",
+    from .media import NO_WINDOW, open_at
+    seek, to_picture, _ = open_at(start, dur)
+    cmd = [*nice, "ffmpeg", "-v", "error", *seek, "-i", str(src), "-an",
+           # opened and counted exactly as the render does (media.open_at, then graph()): a frame number here has to
+           # be the same frame number there
+           "-vf", f"{to_picture},{prefilter}fps={fps}:start_time=0,scale={aw}:{ah}:flags=fast_bilinear",
            "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
     size = aw * ah * 3
@@ -286,14 +287,12 @@ def graph(p, prefilter="") -> str:
     """The ffmpeg filter that draws a plan: from [0:v] to [v0], ready for the captions. Each stretch is cut out of
     the video by its frame numbers, laid out, and the stretches are joined again, so the sound stays in step.
 
-    The first frame is put at zero before the frame rate is fixed, as in render._filter(): after a seek the
-    first frame still carries the timestamp it had in the file, and fps would fill the gap by repeating it,
-    which shifts every frame number the plan was built from."""
+    Frames are counted from the clip's first moment, as in render._filter() and _read()."""
     fps, segs, n = p["fps"], p["segments"], len(p["segments"])
 
     def crop(b):
         return f"crop={b['w']}:{b['h']}:{b['x']}:{b['y']}"
-    out = [f"[0:v]{prefilter}setpts=PTS-STARTPTS,fps={fps},format=yuv420p" + (f",split={n}" + "".join(f"[s{i}]" for i in range(n)) if n > 1 else "[s0]")]
+    out = [f"[0:v]{prefilter}fps={fps}:start_time=0,format=yuv420p" + (f",split={n}" + "".join(f"[s{i}]" for i in range(n)) if n > 1 else "[s0]")]
     for i, s in enumerate(segs):
         cut = f"[s{i}]trim=start_frame={s['a']}" + (f":end_frame={s['b']}" if i < n - 1 else "") + ",setpts=PTS-STARTPTS"
         if s["mode"] == "full":

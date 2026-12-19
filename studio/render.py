@@ -9,7 +9,7 @@ import traceback
 from pathlib import Path
 
 from . import config, roman, split, templates
-from .media import NO_WINDOW, run
+from .media import NO_WINDOW, open_at, run
 
 W, H = config.OUT_W, config.OUT_H
 
@@ -696,17 +696,16 @@ PIP_MARGIN = 26
 
 PIP_W = 380            # how wide the facecam is in the 1080-wide frame (the gameplay layout)
 PIP_MARGIN = 26
-# The sound takes the same step as the picture (see _filter): after a seek both streams can still carry a
-# timestamp from the file, and moving only one of them would open a gap between sound and picture.
-AUDIO = "asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11"
+LOUD = "loudnorm=I=-14:TP=-1.5:LRA=11"
+# The frame rate of a clip, counted from its first moment. The picture is never moved to zero by itself: the sound and
+# the picture are cut together (media.open_at), and a picture that starts late is filled with its first frame.
+RATE = f"fps={config.OUT_FPS}:start_time=0"
 
 
 def _filter(layout, fg_h, facecam=None, fill=None):
-    # Every layout starts from the same two steps. setpts puts the first frame at the beginning: after a seek,
-    # ffmpeg hands over its first frame still carrying the timestamp it had in the file (a keyframe can be a
-    # second or two before the moment asked for), and fps would then fill the gap from zero by repeating that
-    # frame. That is a still picture at the start of the clip, and more frames than the clip has seconds.
-    head = f"[0:v]setpts=PTS-STARTPTS,fps={config.OUT_FPS}"
+    # Every layout starts by fixing the frame rate. What comes in is already cut to the clip, on the same clock as
+    # its sound (media.open_at).
+    head = f"[0:v]{RATE}"
     colour = fill                    # (the name "fill" is used below for the filling layouts)
     if layout == "gameplay" and facecam:
         # The game fills the screen, and the webcam sits in the top corner of it, so a viewer sees
@@ -835,15 +834,14 @@ def cam_filter(cam, layout, fg_h, crop="", frame=None):
     cam is stacked), and the cam cut from the source, filling its box. `frame`: {"mask": input index, "border":
     input index} of the pictures that round its corners and draw its border."""
     frame = frame or {}
-    fps = config.OUT_FPS
     if cam["stack"]:
         gy, gh = (cam["bh"], H - cam["bh"]) if cam["by"] == 0 else (0, cam["by"])
-        game = (f"[s0]{crop}setpts=PTS-STARTPTS,fps={fps},format=yuv420p,scale={W}:{gh}:force_original_aspect_ratio=increase,crop={W}:{gh},"
+        game = (f"[s0]{crop}{RATE},format=yuv420p,scale={W}:{gh}:force_original_aspect_ratio=increase,crop={W}:{gh},"
                 f"pad={W}:{H}:0:{gy}:black,setsar=1[vg];")
     else:
         game = _filter(layout, fg_h).replace("[0:v]", "[s0]" + crop, 1).replace("[v0];", "[vg];")
     return ("[0:v]split=2[s0][s1];" + game +
-            f"[s1]setpts=PTS-STARTPTS,fps={fps},format=yuv420p,crop={cam['sw']}:{cam['sh']}:{cam['sx']}:{cam['sy']},"
+            f"[s1]{RATE},format=yuv420p,crop={cam['sw']}:{cam['sh']}:{cam['sx']}:{cam['sy']},"
             f"scale={cam['bw']}:{cam['bh']}:force_original_aspect_ratio=increase,crop={cam['bw']}:{cam['bh']},setsar=1"
             + (f",format=rgba[cr];[{frame['mask']}:v]format=gray,scale={cam['bw']}:{cam['bh']}[cmk];[cr][cmk]alphamerge[cm];"
                if "mask" in frame else "[cm];")
@@ -1014,13 +1012,14 @@ def _pieces(work, src, name, start, dur, more, fc_of, k, meta):
     from concurrent.futures import ThreadPoolExecutor
     fps = config.OUT_FPS
     total = max(k, int(round(dur * fps)))
+    seek, _, to_sound = open_at(start, dur)
     per = total // k
     cuts = [i * per for i in range(k)] + [total]
 
     def piece(i):
         n0, n1 = cuts[i], cuts[i + 1]
         cmd = ["ffmpeg", "-y", "-v", "error", "-filter_threads", "2", "-filter_complex_threads", "2",
-               "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src), *more,
+               *seek, "-i", str(src), *more,
                "-filter_complex", fc_of(n0 / fps, n0, n1), "-map", "[vz]", "-an", "-frames:v", str(n1 - n0),
                "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast", "-threads", str(PIECE_THREADS),
                f"{name}.p{i}.mp4"]
@@ -1030,8 +1029,8 @@ def _pieces(work, src, name, start, dur, more, fc_of, k, meta):
             raise RuntimeError(r.stderr[-600:])
 
     def sound():
-        r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", str(src), "-vn",
-                            "-map", "0:a:0", "-af", AUDIO, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", f"{name}.snd.m4a"],
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error", *seek, "-i", str(src), "-vn",
+                            "-map", "0:a:0", "-af", f"{to_sound},{LOUD}", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", f"{name}.snd.m4a"],
                            cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            creationflags=NO_WINDOW, timeout=900)
         if r.returncode:
@@ -1069,6 +1068,8 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         fc = cam_filter(cam, layout, fg_h, crop, frame)
     else:
         fc = _filter(layout, fg_h, face, (look or {}).get("fill") if isinstance(look, dict) else None).replace("[0:v]", "[0:v]" + crop, 1)
+    seek, to_picture, to_sound = open_at(start, end - start)
+    fc = fc.replace("[0:v]", f"[0:v]{to_picture},", 1)
     caps = f"[v0]ass=filename={name}.ass:fontsdir=f[v1]"
     fc += caps
     emoji_at = []                                         # each emoji's fade, to put on a piece's own clock
@@ -1087,9 +1088,9 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
             fc += (f";[{n}:v]format=rgba,{_emoji_fade(hi_[0], hi_[1], ho_, 0)}[e{i}];"
                    f"[{last}][e{i}]overlay={e['x']}:{e['y']}:shortest=1[ve{i}]")
             last, n = f"ve{i}", n + 1
-    base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
+    base = ["ffmpeg", "-y", "-v", "error", *seek, "-i", str(src), *more,
             "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0",
-            "-af", AUDIO,
+            "-af", f"{to_sound},{LOUD}",
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
     for k, v in (meta or {}).items():
         if v:
@@ -1099,7 +1100,7 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     worked = [e for e in hw if _hw_ok.get(e[0])]
     encoders = (worked or hw) + [CPU_ENCODER]       # a chip known to work goes straight first
     err, ok = None, False
-    head = f"fps={config.OUT_FPS},"
+    head = f"{RATE},"
     # In pieces only with the encoder every piece can share (the hardware one is tried once first), a graph of the
     # usual shape, no moving picture, and a clip long enough to be worth it.
     moving = bool(logo) and Path(str(logo.get("path", ""))).suffix.lower() in (".gif", ".webm", ".mov")
