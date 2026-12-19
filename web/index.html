@@ -1374,8 +1374,8 @@ dialog[open]{animation:fadein .16s ease}
 .rv-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .rv-top select{width:auto;max-width:60%;height:36px;border-radius:var(--r-sm);border:1px solid var(--line-2);background:#fff;color:var(--dim);font-size:13px;font-weight:500;padding:0 10px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
 .rv-top select:hover{border-color:#D4CAC3;color:var(--text)}
-.rv-n{font-size:13px;font-weight:600;color:var(--dim)}
-.rv-keys{font-size:12px;color:var(--faint);white-space:nowrap}
+.rv-n{font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}
+.rv-keys{font-size:12px;color:var(--faint);white-space:nowrap;flex-shrink:99;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rv-feed{position:relative;height:70vh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border-radius:var(--r-lg);background:#0E0A08;scrollbar-width:none}
 .rv-feed::-webkit-scrollbar{display:none}
 .rv-it,.rv-end{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center;align-items:center;position:relative;overflow:hidden}
@@ -6122,7 +6122,7 @@ function rvWireItem(s) {
     if (at < 1 / 3 || at > 2 / 3) hold = setTimeout(fast, 300, e.pointerId);
   });
   card.addEventListener("touchmove", e => { if (mode === "fast" && e.cancelable) e.preventDefault(); }, {passive: false});   // no scrolling while held
-  card.addEventListener("pointerleave", () => clearTimeout(hold));        // the mouse left before it began: let go out there, nobody would tell
+  card.addEventListener("pointerleave", () => { clearTimeout(hold); if (mode === "maybe") mode = ""; });    // the mouse slipped out before a hold or a swipe began: let go out there, nobody would tell
   card.addEventListener("lostpointercapture", () => { if (mode === "fast") rvSlow(); });
   card.addEventListener("contextmenu", e => { if (mode) e.preventDefault(); });       // a long press opens no menu (a right click still does)
   card.addEventListener("pointermove", e => {
