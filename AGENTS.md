@@ -44,6 +44,7 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `tools/export_arabic_model.py` | How the Arabic model was converted for sherpa-onnx (run once, on Google Colab) |
 | `studio/render.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
 | `studio/media.py` | Downloading (yt-dlp), probing, audio |
+| `studio/campic.py` | The picture of a streamer's stream in their Setup, taken anew each time it opens, to set where their camera is |
 | `studio/auth.py`, `studio/account.py`, `studio/admin.py` | Sign-in, deleting things, the admin dashboard |
 | `studio/trash.py` | The Trash: deleted clips and videos wait there (`PEAKCUT_TRASH_DAYS`), can be restored, then go for good |
 | `studio/db.py` | Database tables (SQLAlchemy core; SQLite or PostgreSQL) |

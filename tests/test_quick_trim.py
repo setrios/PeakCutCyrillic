@@ -53,5 +53,33 @@ check("a new heading draws it again", drew and clip["status"] == "done")
 check("...and a clip that starts before its known captions gets no wider drawing, the old one removed",
       not clip.get("full") and not (root / "clips" / "clip01-full.mp4").exists())
 
+# ---- the streamer's camera moved: a clip re-made takes the box's new place, never the drawing kept from before
+who = {"id": "s1", "cam": {"x": 0.0, "y": 0.0, "w": 0.25, "h": 0.25}}
+jobs.creators.get = lambda cid: who
+jobs.creators.clip_extras = lambda *a: None
+jobs.creators.with_tags = lambda w, t, c=None: t
+job["creator"] = "s1"
+cams = []
+render.render_clip = lambda *a, **k: cams.append((k.get("extras") or {}).get("cam")) or real(*a, **k)
+clip.update(start=20.0, end=26.0, hook="Cam", layout="crop", look=templates.clean_look({"layout": "crop", "cam": {"x": 0, "y": 0, "w": 100, "h": 40}}), status="queued")
+jobs.render_one(job, clip, said)
+check("a clip with the streamer's cam is made", clip["status"] == "done" and cams == [who["cam"]] and clip.get("full"), (clip.get("error"), cams))
+jobs.render_one(job, clip, said)
+check("re-made with the cam where it was: only a cut", len(cams) == 1, cams)
+was = (root / "clips" / "clip01.mp4").read_bytes()
+who = {**who, "cam": {"x": 0.75, "y": 0.75, "w": 0.25, "h": 0.25}}
+jobs.render_one(job, clip, said)
+check("re-made after the cam's box was moved: drawn again, with its new place", cams[1:] == [who["cam"]] and (root / "clips" / "clip01.mp4").read_bytes() != was, cams)
+clip["layers"] = {"file": clip["file"], "key": jobs.layer_key(clip), "cam": who["cam"]}
+check("the Studio's picture is kept while the cam stays", jobs.layers_ready(job, clip))
+who = {**who, "cam": {"x": 0.0, "y": 0.75, "w": 0.25, "h": 0.25}}
+check("...and is made again once it's moved", not jobs.layers_ready(job, clip))
+src.rename(root / "away.mp4")
+check("with the video gone, what was drawn stays good", jobs.layers_ready(job, clip) and not jobs.can_cut({**job, "source_path": str(root / "away.mp4")}, clip)
+      and jobs.can_cut(job, clip))
+(root / "away.mp4").rename(src)
+clip["look"] = {**clip["look"], "cam": None}
+check("a style without a cam doesn't care where it is", jobs._same_cam(job, clip, {}))
+
 print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

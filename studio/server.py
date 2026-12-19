@@ -27,7 +27,7 @@ import tempfile
 from . import clipstudio
 from . import admin as admins
 from . import campaigns, discover, rising
-from . import account, load, shortcut, trash, updates
+from . import account, campic, load, shortcut, trash, updates
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
 
@@ -2089,32 +2089,45 @@ def _creator_or_404(cid):
 
 @app.get("/api/creators/{cid}/cam-frame.jpg")
 def creator_cam_frame(cid: str):
-    """A recent picture of the streamer's stream, to see and set where their cam is."""
+    """The picture of the streamer's stream last taken, to see and set where their cam is."""
+    f = campic.picture(_creator_or_404(cid)["id"])
+    if not f.is_file():
+        raise HTTPException(404, "No picture of this streamer yet.")
+    return Response(f.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+_cam_looks = threading.BoundedSemaphore(8)   # looks at a streamer's stream at once, whole server: one can take a minute
+
+
+def _cam_look(fn, c):
+    if not _cam_looks.acquire(blocking=False):
+        raise HTTPException(429, "Lots of streams are being looked at right now. Try again in a minute.")
+    try:
+        return fn(c)
+    finally:
+        _cam_looks.release()
+
+
+@app.post("/api/creators/{cid}/cam/picture")
+def creator_cam_picture(cid: str):
+    """Take a new picture of the stream: asked each time the streamer's Setup is opened."""
     c = _creator_or_404(cid)
-    srcs = jobs.sources_of(c["id"], 3)
-    if not srcs:
-        raise HTTPException(404, "No video of this streamer yet.")
-    out = creators.root(c["id"]) / "cam-frame.jpg"
-    if not out.is_file() or time.time() - out.stat().st_mtime > 6 * 3600:
-        try:
-            media.run(["ffmpeg", "-y", "-v", "error", "-ss", "2", "-i", srcs[0], "-frames:v", "1", "-vf", "scale=1280:720", "-q:v", "4", str(out)], timeout=60)
-        except Exception:  # noqa: BLE001
-            raise HTTPException(404, "Couldn't read a picture from this streamer's video.")
-    return FileResponse(out, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    _throttle("campic:" + ctx.uid(), 60, 600)
+    return _cam_look(campic.take, c)
 
 
 @app.post("/api/creators/{cid}/cam/find")
 def creator_cam_find(cid: str):
-    """Look for the streamer's cam in their newest videos again."""
-    from . import facecam
+    """Look for the streamer's cam again, in the newest footage, and show it on a new picture."""
     c = _creator_or_404(cid)
     _throttle("camfind:" + ctx.uid(), 20, 600)
-    srcs = jobs.sources_of(c["id"], 6)
-    if not srcs:
+    try:
+        box, pic = _cam_look(campic.find, c)
+    except LookupError:
         raise HTTPException(400, "Clip a video or a live stream of this streamer first, then their cam can be found.")
-    box = facecam.find(srcs, 12)
-    c = creators.update(c["id"], {"cam": box, "cam_auto": bool(box), "cam_none": not box})
-    return {"creator": c, "found": bool(box)}
+    if box or not _creator_or_404(cid).get("cam"):     # nothing found (a full-screen scene, a break): a box that's there stays
+        c = creators.update(c["id"], {"cam": box, "cam_auto": bool(box), "cam_none": not box})
+    return {"creator": c, "found": bool(box), "picture": pic}
 
 
 @app.get("/fonts/{name}")

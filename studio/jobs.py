@@ -805,17 +805,28 @@ def _cam_box(job, who, src):
     return box
 
 
-def sources_of(creator_id, limit=8) -> list:
-    """Files of this streamer's newest videos and recordings, to look for their cam in."""
-    out = []
+def footage_of(creator_id, limit=8) -> list:
+    """(file, when it was recorded or added) of this streamer's newest videos and recordings, newest first, to see
+    their stream and look for their cam in."""
+    out, seen = [], set()
     for j in list_jobs():
         if j.get("creator") != creator_id:
             continue
-        cands = [j.get("source_path")] + [c.get("src") for c in reversed(j.get("clips") or [])]
+        # a recording's pieces carry on after its last clip, so they come before its clips
         buf = Path(j["dir"]) / "buffer"
-        if buf.is_dir():
-            cands += [str(p) for p in sorted(buf.glob("*.ts"))[-limit:]]
-        out += [p for p in cands if p and Path(p).is_file() and p not in out]
+        cands = [(j.get("source_path"), j.get("created"))]
+        cands += [(str(p), None) for p in sorted(buf.glob("*.ts"), reverse=True)[:limit]] if buf.is_dir() else []
+        cands += [(c.get("src"), None) for c in reversed(j.get("clips") or [])]
+        for p, at in cands:
+            if not p or p in seen:
+                continue
+            try:
+                st = Path(p).stat()
+            except OSError:
+                continue
+            if st.st_size:
+                seen.add(p)
+                out.append((p, float(at or st.st_mtime)))
         if len(out) >= limit:
             break
     return out[:limit]
@@ -840,10 +851,23 @@ def _draw_key(job, clip) -> str:
                       + [tl, extras, DRAWN], sort_keys=True, default=str)
 
 
+def _same_cam(job, clip, kept) -> bool:
+    """Was a kept drawing (its "cam") made with the camera where it is now? Once the streamer's box is moved, a clip
+    re-made takes its new place. With the video gone it can't be drawn again, so what was drawn stays good."""
+    look = clip.get("look") if isinstance(clip.get("look"), dict) else {}
+    if not look.get("cam") or look.get("cam_src"):           # no camera in this style, or its place is drawn on the style
+        return True
+    src = clip.get("src") or job.get("source_path")
+    if not src or not Path(src).is_file():
+        return True
+    who = creators.get(job["creator"]) if job.get("creator") else None
+    return "cam" in kept and kept["cam"] == ((who or {}).get("cam") or job.get("cam_src"))
+
+
 def can_cut(job, clip) -> bool:
     """A re-trim that needs nothing drawn again: only the start or end moved, inside the clip's wider drawing."""
     full = clip.get("full") or {}
-    return bool(full and clip.get("version") and full.get("key") == _draw_key(job, clip)
+    return bool(full and clip.get("version") and full.get("key") == _draw_key(job, clip) and _same_cam(job, clip, full)
                 and (Path(job["dir"]) / "clips" / full["file"]).is_file()
                 and full["a"] - 0.05 <= clip["start"] < clip["end"] <= full["b"] + 0.05)
 
@@ -898,7 +922,8 @@ def layer_key(clip):
 
 def layers_ready(job, clip) -> bool:
     lay = clip.get("layers") or {}
-    return bool(lay.get("file")) and lay.get("key") == layer_key(clip) and (Path(job["dir"]) / "clips" / lay["file"]).is_file()
+    return bool(lay.get("file")) and lay.get("key") == layer_key(clip) and _same_cam(job, clip, lay) \
+        and (Path(job["dir"]) / "clips" / lay["file"]).is_file()
 
 
 def _drawn_words(job, clip) -> list:
@@ -955,7 +980,7 @@ def _draw_layer(job, clip, progress=lambda p: None):
         ws = roman.words(ws)
         script = "" if script in ("hi", "ur") else script
     s0 = clip["start"]
-    clip["layers"] = {"file": raw_f.name, "key": layer_key(clip), "hook_y": out.get("hook_y"), "cap_y": out.get("cap_y"), "script": script,
+    clip["layers"] = {"file": raw_f.name, "key": layer_key(clip), "cam": extras.get("cam"), "hook_y": out.get("hook_y"), "cap_y": out.get("cap_y"), "script": script,
                       "words": [{"w": w["w"], "s": round(max(0.0, w["s"] - s0), 3), "e": round(w["e"] - s0, 3)} for w in ws]}
 
 
@@ -1225,7 +1250,7 @@ def _render_one(job, clip, words):
                                      job["width"], job["height"], extras=extras)
             (d / "clips" / f"{fname}.jpg").unlink(missing_ok=True)
             clip["full"] = {"file": got["file"], "a": fa, "b": fb, "at": fa,
-                            "key": _draw_key(job, clip)}
+                            "key": _draw_key(job, clip), "cam": (extras or {}).get("cam")}
             out = render.cut_clip(d / "clips" / got["file"], d / "clips", clip["id"], clip["start"] - clip["full"]["at"],
                                   clip["end"] - clip["full"]["at"], {"title": clip.get("title") or "", "description": clip.get("description") or ""})
             out["layout"] = got.get("layout")

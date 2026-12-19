@@ -54,6 +54,7 @@ def main() -> int:
                 ("deleting and bulk actions", ["tests/test_delete.py"]),
                 ("the Trash: restore what was deleted, empty it, gone after 7 days", ["tests/test_trash.py"]),
                 ("Review: clips are New until kept (Approved)", ["tests/test_review.py"]),
+                ("the picture in Streamer cam is taken anew, from the newest footage", ["tests/test_campic.py"]),
                 ("saving a video when Windows says busy", ["tests/test_jobsave.py"]),
                 ("your own big text on the clips", ["tests/test_bigtext.py"]),
                 ("hashtags made without an AI", ["tests/test_hashtags.py"]),

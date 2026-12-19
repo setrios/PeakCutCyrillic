@@ -2376,6 +2376,9 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .camf-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .camf-empty{display:none;position:absolute;inset:0;align-items:center;justify-content:center;gap:8px;color:var(--faint);font-size:13px;text-align:center;padding:12px}
 .camf.none img,.camf.none .camf-box{display:none}.camf.none .camf-empty{display:flex}
+.camf-pic img{transition:opacity .2s ease}.camf.busy .camf-pic img{opacity:.45}
+.camf-when{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:var(--dim)}
+.camf-when .btn{flex:none}
 .camf-box{position:absolute;border:2px solid var(--brand);background:rgba(255,139,51,.18);cursor:move;touch-action:none}
 .camf-box b{position:absolute;left:16px;top:0;background:var(--brand);color:#fff;font-size:11px;padding:2px 6px;border-radius:0 0 6px 6px}
 @media (max-width:700px){.camf{grid-template-columns:1fr}}
@@ -4255,6 +4258,7 @@ function setTab(t) {
   if ($("#stream")) $("#stream").style.display = t === "clips" ? "" : "none";
   if (t === "clips") { drawAdd("compact"); drawCampBar(); }
   if (t === "setup" || t === "campaign") drawCreatorForm();
+  if (t === "setup" && creator()) camTake(creator().id);       // the streamer may have moved their camera: a fresh picture
   render();
 }
 
@@ -7167,11 +7171,41 @@ document.addEventListener("change", e => {
 });
 // Where the streamer's camera is in their stream: a picture of it with the box on top, to move and resize.
 // Styles with a "Streamer cam" box put this part of the stream there.
+// The picture is taken anew each time Setup is opened; until it's there the last one shows, paler.
+const camPic = id => (S.camPics ||= {})[id] ||= {v: 0, busy: false, at: 0, from: "", missed: false, err: ""};
+const camUrl = id => `/api/creators/${encodeURIComponent(id)}/cam-frame.jpg?v=${camPic(id).v}`;
+const camEmpty = c => ic("video") + (camPic(c.id).busy ? "Taking a picture of the stream…" : `No picture yet. It's taken when ${esc(c.name)} is live, or from their videos.`);
+function camWhen(p) {
+  if (p.busy) return p.slow ? "Taking a new picture… On Twitch an ad plays first, so it can take half a minute." : "Taking a new picture…";
+  if (p.err) return p.err;
+  if (!p.at) return p.missed ? "Couldn't open their live stream. Try again in a moment." : "";
+  if (p.from !== "video" && Date.now() / 1000 - p.at < 120) return "From the live stream, just now";
+  const d = new Date(p.at * 1000).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+  return `${p.missed ? "Couldn't open their live stream. " : ""}${p.from === "video" ? "From their newest video" : "From their stream"}, ${d}`;
+}
+function camShow(id) {          // only the picture and the line under it change: a box being dragged stays in hand
+  const c = creator(), f = $("#camcard .camf"); if (!c || c.id !== id || !f) return;
+  const p = camPic(id), img = $(".camf-pic img", f), btn = $("[data-act=campic]", f);
+  f.classList.toggle("busy", p.busy); btn.disabled = p.busy;
+  $(".camf-when span", f).textContent = camWhen(p); $(".camf-empty", f).innerHTML = camEmpty(c);
+  if (img.getAttribute("src") !== camUrl(id)) img.src = camUrl(id);
+}
+function camGot(id, r) { Object.assign(camPic(id), {v: Date.now(), at: r.at, from: r.from, missed: !!r.missed, err: ""}); }
+async function camTake(id) {
+  const p = camPic(id); if (p.busy) return;
+  const tell = setTimeout(() => { p.slow = /twitch\.tv/i.test(Object.values(S.creators.find(x => x.id === id)?.channels || {}).join()); camShow(id); }, 6000);
+  p.busy = true; camShow(id);
+  try { camGot(id, await send(`/api/creators/${encodeURIComponent(id)}/cam/picture`, {})); }
+  catch (e) { p.err = `Couldn't take a new picture. ${e.message}`; }
+  finally { clearTimeout(tell); p.busy = p.slow = false; camShow(id); }
+}
 function camCard(c) {
   const b = c.cam, pct = v => Math.round(v * 1000) / 10;
   const box = b ? `<div class="camf-box" style="left:${pct(b.x)}%;top:${pct(b.y)}%;width:${pct(b.w)}%;height:${pct(b.h)}%"><b>Cam</b>${RS}</div>` : "";
+  const p = camPic(c.id);
   return `<input type="hidden" data-k="cam" data-json="1" value="${esc(JSON.stringify(b || null))}">
-    <div class="camf"><div class="camf-pic"><img src="/api/creators/${encodeURIComponent(c.id)}/cam-frame.jpg?v=${S.camV || 0}" alt="" onerror="this.closest('.camf').classList.add('none')"><span class="camf-empty">${ic("video")}Clip a video or a live stream of ${esc(c.name)} first</span>${box}</div>
+    <div class="camf${p.busy ? " busy" : ""}"><div><div class="camf-pic"><img src="${camUrl(c.id)}" alt="" onerror="this.closest('.camf').classList.add('none')" onload="this.closest('.camf').classList.remove('none')"><span class="camf-empty">${camEmpty(c)}</span>${box}</div>
+        <div class="camf-when"><span role="status">${esc(camWhen(p))}</span><button type="button" class="btn sm ghost" data-act="campic"${p.busy ? " disabled" : ""}>${ic("video")}New picture</button></div></div>
       <div class="camf-side"><p class="tpe-note">${b ? `${c.cam_auto ? "Found by PeakCut. " : ""}Drag the box onto their camera, pull its corner to fit it.` : c.cam_none ? "No separate camera was found in their stream." : "Found by itself on the first clip made with a style that has a streamer cam."}</p>
         <div class="tpe-cam"><button type="button" class="btn sm" data-act="camfind">${ic("search")}${b ? "Find it again" : "Find it now"}</button>
         ${b ? `<button type="button" class="btn sm ghost" data-act="camnone">No cam</button>` : `<button type="button" class="btn sm ghost" data-act="camset">Set it by hand</button>`}</div></div></div>`;
@@ -9897,12 +9931,19 @@ document.addEventListener("click", async e => {
     if (a === "bellread") { await markRead(); return openBell().then(openBell); }
     if (a === "ntgo") { closePops(); const l = d.link || ""; if (l.startsWith("/app")) { const [v, tab] = fromPath(l); return go(v, tab); } if (l.startsWith("/")) location.href = l; return; }
     if (a === "csave") return void await saveCreator();
+    if (a === "campic") return void await camTake(creatorId());
     if (a === "camfind" || a === "camnone" || a === "camset") {
       const c = creator(); if (!c) return;
-      if (a === "camfind") { b.disabled = true; b.textContent = "Looking…";
-        try { const r = await send(`/api/creators/${encodeURIComponent(c.id)}/cam/find`, {}); Object.assign(c, r.creator); S.camV = Date.now();
-          toast(r.found ? `Found ${c.name}'s camera. Check the box sits on it.` : `No separate camera found in ${c.name}'s stream.`, r.found ? "ok" : "warn"); }
-        finally { b.disabled = false; } }
+      if (a === "camfind") { const label = b.innerHTML; b.disabled = true; b.textContent = "Looking…";
+        try { const r = await send(`/api/creators/${encodeURIComponent(c.id)}/cam/find`, {}); camGot(c.id, r.picture);
+          const now = S.creators.find(x => x.id === c.id), here = creatorId() === c.id && $("#camcard [data-k=cam]");      // they may have gone to another page meanwhile
+          const own = here ? JSON.parse(here.value) : null;
+          if (now) Object.assign(now, r.creator, !r.found && own ? {cam: own} : {});
+          toast(r.found ? `Found ${c.name}'s camera. Check the box sits on it.` : `No separate camera found in ${c.name}'s stream.${r.creator.cam || own ? " The box stays where it was." : ""}`, r.found ? "ok" : "warn"); }
+        finally { b.disabled = false; b.innerHTML = label; }
+        const now = S.creators.find(x => x.id === c.id);
+        if (creatorId() === c.id && now && $("#camcard")) { cache.delete($("#camcard")); put($("#camcard"), camCard(now)); }
+        return; }
       else if (a === "camnone") Object.assign(c, await send(`/api/creators/${encodeURIComponent(c.id)}`, {cam: null, cam_auto: false, cam_none: true}, "PUT"));
       else { $("#camcard [data-k=cam]").value = JSON.stringify({x: 0, y: 0.35, w: 0.25, h: 0.25}); c.cam = {x: 0, y: 0.35, w: 0.25, h: 0.25}; c.cam_auto = false; dirty(true); }
       return put($("#camcard"), camCard(c));
