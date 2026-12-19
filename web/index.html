@@ -1379,7 +1379,7 @@ dialog[open]{animation:fadein .16s ease}
 .rv-feed{position:relative;height:70vh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border-radius:var(--r-lg);background:#0E0A08;scrollbar-width:none}
 .rv-feed::-webkit-scrollbar{display:none}
 .rv-it,.rv-end{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center;align-items:center;position:relative;overflow:hidden}
-.rv-card{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.rv-card{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .rv-card video{width:100%;height:100%;object-fit:contain;display:block;background:#000;pointer-events:none}
 .rv-stamp{position:absolute;top:26px;right:18px;transform:rotate(12deg);display:flex;align-items:center;gap:6px;border:3px solid var(--bad);color:#fff;background:rgba(211,52,63,.55);font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em;padding:4px 12px;border-radius:10px;opacity:0;pointer-events:none}
 .rv-stamp svg{width:20px;height:20px}
@@ -1401,6 +1401,16 @@ dialog[open]{animation:fadein .16s ease}
 .rv-end svg{width:34px;height:34px;color:#3DDC97}
 .rv-end b{font-size:18px;font-weight:700}.rv-end span{font-size:13px;color:var(--frame-dim);max-width:300px}
 .rv-back{display:none}
+/* held at 2x: a small sign at the top, and everything but the clip and its bar fades away */
+.rv-x2{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:32px;padding:0 13px 0 14px;border-radius:999px;background:rgba(20,14,11,.5);color:#fff;font-size:14px;font-weight:700;line-height:1;opacity:0;transition:opacity .15s ease;pointer-events:none;z-index:3}
+.rv-x2 svg{width:17px;height:11px;fill:currentColor}
+.rv-fast .rv-it.fast .rv-x2{opacity:1}
+.rv-fast .rv-it.fast .rv-x2 path{animation:rvx2 .8s linear infinite}.rv-fast .rv-it.fast .rv-x2 path+path{animation-delay:.2s}
+@keyframes rvx2{0%,60%,100%{opacity:.4}25%{opacity:1}}
+.rv-side,.rv-info{transition:opacity .15s ease}
+.rv-fast .rv-side,.rv-fast .rv-info{opacity:0}
+.rv-fast .rv-side,.rv-fast .rv-side *,.rv-fast .rv-seek{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.rv-fast .rv-it.fast .rv-x2 path{animation:none}}
 /* on a phone the clip takes the whole screen: no header or menu, just a back arrow, the streamer picker and the count,
    see-through, on top of it */
 @media (max-width:900px){
@@ -1413,7 +1423,9 @@ dialog[open]{animation:fadein .16s ease}
   #rv{position:relative;height:100dvh}
   .rv-feed{height:100%;border-radius:0;background:#000}
   .rv-card{width:100%;aspect-ratio:auto}
-  .rv-top{position:absolute;left:0;right:0;top:0;z-index:3;gap:8px;margin:0;padding:calc(10px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+  .rv-top{position:absolute;left:0;right:0;top:0;z-index:3;gap:8px;margin:0;padding:calc(10px + env(safe-area-inset-top)) 10px 0;pointer-events:none;transition:opacity .15s ease}
+  .rv-fast .rv-top{opacity:0}.rv-fast .rv-top *{pointer-events:none}
+  .rv-x2{top:calc(16px + env(safe-area-inset-top))}
   .rv-back,.rv-top select,.rv-n{height:40px;border:0;border-radius:999px;background:rgba(20,14,11,.4);color:#fff;pointer-events:auto}
   .rv-back{display:grid;place-items:center;width:40px;flex:none;padding:0;cursor:pointer}
   .rv-back svg{width:20px;height:20px;transform:rotate(180deg)}
@@ -5934,7 +5946,7 @@ function rvOpen() {
   const who = [["", `All streamers`], ...S.creators.map(c => [c.id, c.name]), ["-", "No streamer"]];
   el.innerHTML = `<div class="rv-top"><button type="button" class="rv-back" data-act="go" data-v="${esc(S.rv.from || "overview")}" aria-label="Leave Review">${ic("arrowr")}</button><select id="rvwho" aria-label="Whose clips">${who.map(([k, l]) =>
       `<option value="${esc(k)}"${k === S.rv.who ? " selected" : ""}>${esc(l)}${k ? ` (${n(k === "-" ? null : k)})` : ""}</option>`).join("")}</select>
-      <span class="rv-n" id="rvn"></span><span class="grow"></span><span class="rv-keys">↑ ↓ next · ← trash · Space pause · M sound</span></div>
+      <span class="rv-n" id="rvn"></span><span class="grow"></span><span class="rv-keys">↑ ↓ next · ← trash · Space pause · M sound · hold a side for 2x</span></div>
     <div class="rv-feed" id="rvfeed">${S.rv.items.map(rvItem).join("")}<section class="rv-end" id="rvend"></section></div>`;
   $("#rvwho").onchange = e => { S.rv.who = e.target.value; localStorage.setItem("rvWho", S.rv.who); rvOpen(); };
   const feed = $("#rvfeed");
@@ -5950,6 +5962,7 @@ function rvItem(it) {
   return `<section class="rv-it" data-j="${esc(j.id)}" data-c="${esc(c.id)}"><div class="rv-card">
       <video data-src="${m}${esc(c.file)}?v=${c.version}" poster="${m}${esc(c.cover)}?v=${c.version}" loop playsinline preload="none"></video>
       <span class="rv-stamp">${ic("trash")}Trash</span><span class="rv-pause">${VP.play}</span>
+      <span class="rv-x2" aria-hidden="true">2x<svg viewBox="0 0 17 11"><path d="M0 .6v9.8L8 5.5z"/><path d="M9 .6v9.8l8-4.9z"/></svg></span>
       <div class="rv-info"><span class="rv-st">New</span><b>${esc(c.title || c.hook || "Untitled clip")}</b>
         <small>${[cr?.name, j.title].filter(Boolean).map(esc).join(" · ")}</small>
         <small>${c.score ? `Score ${c.score} · ` : ""}${fmt(c.end - c.start)} · made ${ago(c.made_at || j.created)}</small></div>
@@ -5982,6 +5995,7 @@ function rvGo(s, smooth) {   // scroll the feed (only the feed, not the page aro
 }
 function rvActivate(s) {
   if (S.rv.cur === s) return;
+  rvSlow();
   const prev = S.rv.cur; S.rv.cur = s;
   // moving on from a clip keeps it (Approved); going back up does not
   if (prev?.isConnected && prev._it && (prev.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)) rvKeep(prev);
@@ -6015,7 +6029,9 @@ function rvTick() {          // the bar along the bottom follows the clip playin
   };
   S.rv.raf = requestAnimationFrame(step);
 }
+function rvSlow() { S.rv.fast?.(); }       // whatever happens to a clip held at 2x, it goes back to its normal speed
 function rvClose() {
+  rvSlow();
   cancelAnimationFrame(S.rv.raf);
   if (S.rv.obs) { S.rv.obs.disconnect(); S.rv.obs = null; }
   $$("#rvfeed video").forEach(v => v.pause());
@@ -6033,6 +6049,7 @@ async function rvKeep(s) {
 }
 async function rvTrash(s) {         // off to the Trash: the card flies left, the next clip takes its place
   const it = s._it; if (!it || it.state === "trashed") return;
+  rvSlow();
   const was = it.state, card = s.querySelector(".rv-card"), next = s.nextElementSibling;
   it.state = "trashed"; rvVid(s)?.pause();
   card.style.transition = "transform .22s ease, opacity .22s ease"; card.style.transform = "translateX(-130%) rotate(-14deg)"; card.style.opacity = "0";
@@ -6080,13 +6097,36 @@ function rvWireItem(s) {
     if (b.dataset.rv === "sound") { S.rv.muted = !S.rv.muted; rvSoundIcons(); if (rvVid(S.rv.cur)) rvVid(S.rv.cur).muted = S.rv.muted; }
   }));
   // Swipe left to trash: the card follows the finger sideways; up and down stays the page's own scrolling
-  let x0 = 0, y0 = 0, dx = 0, mode = "", moved = false;
+  let x0 = 0, y0 = 0, dx = 0, mode = "", moved = false, hold = 0;
+  // Hold the left or right third: 2x for as long as it is held. Moving first is a swipe or a scroll; once it runs fast,
+  // the finger may wander without doing either. A paused clip plays while held, and is paused again after.
+  const fast = id => {
+    if (mode !== "maybe" || S.rv.cur !== s || !v.getAttribute("src") || $("#clipdlg").open) return;
+    const was = s.classList.contains("paused"), all = $("#rv");      // paused by the person, not by the browser
+    mode = "fast"; moved = true;                // letting go is not a tap
+    try { card.setPointerCapture(id); } catch { /* already let go */ }
+    v.preservesPitch = true; v.playbackRate = 2;
+    s.classList.remove("paused"); s.classList.add("fast"); all.classList.add("rv-fast");
+    if (v.paused) v.play().catch(() => {});
+    S.rv.fast = () => {
+      S.rv.fast = null; mode = "";
+      v.playbackRate = 1; s.classList.remove("fast"); all.classList.remove("rv-fast");
+      if (was) { v.pause(); s.classList.add("paused"); }
+    };
+  };
   card.addEventListener("pointerdown", e => {
-    if (e.target.closest("button, .rv-seek") || e.button > 0) return;
+    if (e.target.closest("button, .rv-seek") || e.button > 0 || !e.isPrimary) return;
     x0 = e.clientX; y0 = e.clientY; dx = 0; mode = "maybe"; moved = false;
+    const b = card.getBoundingClientRect(), at = (x0 - b.left) / b.width;
+    clearTimeout(hold);
+    if (at < 1 / 3 || at > 2 / 3) hold = setTimeout(fast, 300, e.pointerId);
   });
+  card.addEventListener("touchmove", e => { if (mode === "fast" && e.cancelable) e.preventDefault(); }, {passive: false});   // no scrolling while held
+  card.addEventListener("pointerleave", () => clearTimeout(hold));        // the mouse left before it began: let go out there, nobody would tell
+  card.addEventListener("lostpointercapture", () => { if (mode === "fast") rvSlow(); });
+  card.addEventListener("contextmenu", e => { if (mode) e.preventDefault(); });       // a long press opens no menu (a right click still does)
   card.addEventListener("pointermove", e => {
-    if (!mode) return;
+    if (!mode || mode === "fast" || !e.isPrimary) return;
     const mx = e.clientX - x0, my = e.clientY - y0;
     if (mode === "maybe") {
       if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.2) { mode = "side"; moved = true; card.setPointerCapture(e.pointerId); card.style.transition = "none"; }
@@ -6097,7 +6137,10 @@ function rvWireItem(s) {
     card.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`;
     stamp.style.opacity = Math.min(1, Math.max(0, -dx / 110));
   });
-  const end = () => {
+  const end = e => {
+    if (!e.isPrimary) return;
+    clearTimeout(hold);
+    if (mode === "fast") return rvSlow();
     if (mode === "side") {
       if (dx < -Math.min(120, card.offsetWidth * 0.3)) rvTrash(s);
       else { card.style.transition = "transform .2s ease"; card.style.transform = ""; stamp.style.opacity = ""; }
@@ -6137,15 +6180,17 @@ function rvSync() {          // the page's data changed: clips deleted elsewhere
 $("#clipdlg").addEventListener("close", () => { if (S.view === "review") setTimeout(rvPlay, 0); });
 document.addEventListener("visibilitychange", () => {     // another tab or app in front: the clip waits, and carries on after
   if (S.view !== "review") return;
+  rvSlow();
   if (document.hidden) rvVid(S.rv.cur)?.pause(); else if (!S.rv.cur?.classList.contains("paused")) rvPlay();
 });
+addEventListener("blur", rvSlow);
 document.addEventListener("keydown", e => {
   if (S.view !== "review" || !$("#rvfeed") || $("dialog[open]") || e.target.closest?.("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
   const s = S.rv.cur, k = e.key;
   if (k === "ArrowDown" || k === "PageDown" || k === "j") rvGo(s?.nextElementSibling, true);
   else if (k === "ArrowUp" || k === "PageUp" || k === "k") rvGo(s?.previousElementSibling, true);
   else if ((k === "ArrowLeft" || k === "Delete" || k === "Backspace") && s?.classList.contains("rv-it")) rvTrash(s);
-  else if (k === " " && rvVid(s) && !e.target.closest?.("button")) { const v = rvVid(s); if (v.paused) { s.classList.remove("paused"); v.play().catch(() => {}); } else { v.pause(); s.classList.add("paused"); } }
+  else if (k === " " && rvVid(s) && !e.target.closest?.("button")) { const v = rvVid(s); rvSlow(); if (v.paused) { s.classList.remove("paused"); v.play().catch(() => {}); } else { v.pause(); s.classList.add("paused"); } }
   else if (k === "m" || k === "M") { S.rv.muted = !S.rv.muted; rvSoundIcons(); if (rvVid(s)) rvVid(s).muted = S.rv.muted; }
   else return;
   e.preventDefault();
