@@ -189,11 +189,8 @@ SESSION_DAYS = int(env("PEAKCUT_SESSION_DAYS", "30"))
 # on your own computer. On a server that other people can reach, set PEAKCUT_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
 ACCOUNTS = env("PEAKCUT_ACCOUNTS", "0") == "1"
-# The links along the top of the dashboard: the project's code, and where to support it. Feedback goes to the
-# maker's Instagram. Set any to an empty value to hide it, or point them at your own pages in a fork.
-REPO_URL = env("PEAKCUT_REPO_URL", "https://github.com/haziqahmedqasmi/peakcut").strip()
-SUPPORT_URL = env("PEAKCUT_SUPPORT_URL", "https://haziqqasmi.com/membership").strip()
-FOLLOW_URL = env("PEAKCUT_FOLLOW_URL", "https://www.instagram.com/haziq.builds/").strip()
+# Where "Send feedback" in the account menu goes. Empty: the menu has no such line.
+FOLLOW_URL = env("PEAKCUT_FOLLOW_URL", "").strip()
 
 # ---------------------------------------------------------------- limits (per user, and for the whole server)
 # Your own PeakCut has no limits unless you set them: 0 (the default) means "none" for every limit below. The
@@ -300,15 +297,15 @@ LINKEDIN_VERSION = (env("PEAKCUT_LINKEDIN_VERSION") or "202611").strip()
 
 
 # ---------------------------------------------------------------- Zernio (optional: post through one API key)
-# Zernio (zernio.com), PeakCut's sponsor, posts to YouTube, Instagram, TikTok, X, LinkedIn and Threads with one key,
-# so nobody has to register their own developer apps. It is the recommended way to post, never a requirement:
+# Zernio (zernio.com) posts to YouTube, Instagram, TikTok, X, LinkedIn and Threads with one key,
+# so nobody has to register their own developer apps. It is optional:
 # connecting each network with your own developer apps stays available.
 # Each person pastes their own key in Settings, Connected apps. ZERNIO_API_KEY (or ZERNIO_API_KEY_FILE) is used
 # only when sign-in is off, by the one built-in owner: on a shared site it would let everyone post to your accounts.
 ZERNIO_ON = env("PEAKCUT_ZERNIO", "1") == "1"            # 0 hides the Zernio option completely
 ZERNIO_API = (env("ZERNIO_API_URL") or "https://api.zernio.com/v2").rstrip("/")
-# Where the Zernio links in the app go (the "Powered by Zernio" badge and the sign-up step): PeakCut's sponsor link.
-ZERNIO_LINK = (env("ZERNIO_LINK") or "https://zernio.link/haziq-qasmi").strip()
+# Where the Zernio links in the app go (making an account and a key).
+ZERNIO_LINK = (env("ZERNIO_LINK") or "https://zernio.com").strip()
 
 
 def zernio_env_key() -> str:

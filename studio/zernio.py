@@ -1,4 +1,4 @@
-"""Posting through Zernio (zernio.com), PeakCut's sponsor and the recommended way to post. Connecting each network
+"""Posting through Zernio (zernio.com). Connecting each network
 with your own developer apps (accounts.py) stays available beside it.
 
 With Zernio, a person pastes one API key and posts to every account they connected on zernio.com (YouTube,

@@ -158,8 +158,6 @@ main{background:var(--bg);margin:8px 8px 8px 0;border-radius:var(--r-lg);height:
 .sbadge svg{width:12px;height:12px}
 .sbadge{white-space:nowrap;max-width:100%}
 .topbar .titles{overflow:hidden}
-.starbtn .st-n{display:inline-flex;align-items:center;gap:4px;line-height:1;font-variant-numeric:tabular-nums}
-.starbtn .st-s{width:15px;height:15px;fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
 @media (max-width:560px){#tpic img,#tpic .avatar{width:36px;height:36px}.topbar #actions .btn[data-act=golive]{font-size:0;gap:0;width:38px;padding:0;justify-content:center}.topbar #actions .btn[data-act=golive] .rdot{width:12px;height:12px}}
 .ttabs{display:inline-flex;gap:2px;padding:3px;background:var(--muted);border-radius:10px}
 .ttabs .tabbtn{height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--dim)}
@@ -549,8 +547,6 @@ a.ai-link{text-decoration:none}
 .zn-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}.zn-nets{display:flex;gap:6px}
 @media (max-width:640px){.zn-top{flex-wrap:wrap}.zn-top>a.btn{width:100%;justify-content:center}}
 .acc-via{font-style:normal;font-size:10.5px;font-weight:600;color:var(--dim);background:var(--muted);border-radius:999px;padding:1px 7px}
-.zbadge{font-size:12.5px;color:var(--dim);text-decoration:none;transition:color .15s ease}
-.zbadge:hover{color:var(--brand-ink)}.zbadge img{border-radius:4px;display:block}.zbadge svg{width:12px;height:12px}
 .appn{font-size:12px;font-weight:600;color:var(--good);background:var(--good-soft);border-radius:999px;padding:1px 9px}
 .applogo .sch-plat.big{width:30px;height:30px;border-radius:8px}.applogo .sch-plat.big svg{width:17px;height:17px}
 .appcard .pill.soon{background:var(--muted);color:var(--dim)}.appcard .pill.soon svg{width:13px;height:13px}
@@ -2249,25 +2245,6 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .wn-tile p{margin:0;font-size:12.5px;line-height:1.5;color:var(--dim)}
 .wn-foot{padding:14px 22px;border-top:1px solid var(--line);margin:0;justify-content:space-between}
 .wn-new{width:min(480px,calc(100vw - 24px))}.wn-new .wn-hero{border-bottom:0}
-.sp-dlg{width:min(500px,calc(100vw - 24px));padding:0;overflow:hidden auto;max-height:calc(100dvh - 24px)}
-.sp-art{position:relative;padding:18px 18px 34px;background:radial-gradient(90% 120% at 50% 110%,#8A4516 0%,#4A2814 48%,#2A170E 100%)}
-.sp-art .wn-x{color:#EBD9CC}.sp-art .wn-x:hover{background:rgba(255,255,255,.1)}
-.sp-k{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 6px;border-radius:999px;background:#fff;color:#2A170E;font-size:12.5px;font-weight:700}.sp-k img{width:20px;height:20px;border-radius:6px}
-.sp-flow{display:flex;align-items:center;justify-content:center;margin-top:26px}
-.sp-clip{width:118px;height:210px;border-radius:18px;border:3px solid #fff;overflow:hidden;flex:none;background:#1B1010}
-.sp-clip video{width:100%;height:100%;object-fit:cover;display:block}
-.sp-line{flex:0 1 46px;height:3px;background:repeating-linear-gradient(90deg,#FFA45C 0 6px,transparent 6px 12px);animation:spGo .7s linear infinite}
-@keyframes spGo{to{background-position:12px 0}}
-.sp-z{width:70px;height:70px;border-radius:18px;border:3px solid #fff;flex:none}
-.sp-nets{display:grid;grid-template-columns:repeat(2,42px);gap:8px;flex:none}
-.sp-nets>i{position:relative;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;border:1px solid rgba(255,255,255,.22)}.sp-nets>i>svg{width:22px;height:22px;fill:#fff}
-.sp-nets em{position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#1FA463;color:#fff;display:grid;place-items:center;animation:spTick 4.2s calc(var(--i)*.22s) infinite both}.sp-nets em svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-@keyframes spTick{0%,8%{transform:scale(0)}14%,88%{transform:scale(1)}94%,100%{transform:scale(0)}}
-@media (prefers-reduced-motion:reduce){.sp-line,.sp-nets em{animation:none}}
-@media (max-width:420px){.sp-clip{width:104px;height:185px}.sp-line{flex-basis:28px}.sp-z{width:58px;height:58px}.sp-nets{grid-template-columns:repeat(2,38px)}.sp-nets>i{width:38px;height:38px}}
-.sp-body{padding:24px 28px 18px;text-align:center}.sp-body h2{margin:0 0 8px;font-size:25px;letter-spacing:-.02em;text-wrap:balance}
-.sp-body p{margin:0 auto;max-width:390px;font-size:14.5px;line-height:1.55;color:var(--dim)}.sp-body .sp-nm{margin-top:10px;font-size:12.5px;font-weight:600;color:var(--ink)}
-.sp-go{width:100%;height:48px;margin-top:18px;justify-content:center;font-size:15.5px}.sp-more{display:flex;justify-content:center;gap:6px;margin-top:8px}
 .wn-page{max-width:980px;margin:0 auto}.wn-page .wn-hero{border:1px solid var(--line);border-radius:18px;margin-bottom:14px}
 .wn-dlg:has(.wn-big){width:min(820px,calc(100vw - 24px))}
 .wn-dlg:has(.wn-big) .wn-hero{padding:18px 24px 16px}
@@ -2287,12 +2264,9 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 .wn-art.play{background:linear-gradient(135deg,#3B2416,#6B3A1E)}
 .wn-art.cam{background:linear-gradient(135deg,#FFF1E2,#FFD9B8)}
 .wn-art.lang{background:linear-gradient(135deg,#FFF7EF,#FFE6CF)}
-.wn-art.zernio,.wn-art.ask,.wn-art.auto{background:linear-gradient(135deg,#FFF4EA,#FFE2C8)}
+.wn-art.ask,.wn-art.auto{background:linear-gradient(135deg,#FFF4EA,#FFE2C8)}
 .wn-art.tl,.wn-art.trim{background:linear-gradient(135deg,#3B2416,#6B3A1E)}
 .wn-art.kits{background:linear-gradient(135deg,#FFE2C8,#FFF4EA)}
-.wa-zer{display:flex;align-items:center;gap:14px}.wa-zer img{width:54px;height:54px;border-radius:14px;background:#fff;border:1px solid #FBD3B4;object-fit:contain;padding:6px}
-.wa-zl{width:40px;height:3px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--brand) 0 6px,transparent 6px 10px)}
-.wa-nets{display:grid;grid-template-columns:repeat(3,34px);gap:8px}.wa-nets i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff}.wa-nets i svg{width:19px;height:19px;fill:#fff}
 .wa-tl{display:flex;flex-direction:column;align-items:center;gap:10px}
 .wa-wave{position:relative;width:250px;height:56px;border-radius:9px;background:#1d1713;display:flex;align-items:flex-end;gap:3px;padding:6px 8px}.wa-wave i{flex:1;border-radius:2px;background:#7A6A5E}
 .wa-sel{position:absolute;top:0;bottom:0;left:56%;width:24%;border:2px solid var(--brand);border-radius:7px;background:rgba(255,139,51,.28)}
@@ -2962,13 +2936,12 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
   #clipdlg .ce2-r{position:relative;overflow:visible;padding:16px}
 }
 /* pages with tabs up there: shorter buttons, so they stay on the same line */
-@media (min-width:641px) and (max-width:1900px){.topbar:has(.tabbtn) #actions .long,.topbar:has(.tabbtn) #actions .st-t{display:none}}
-@media (min-width:641px) and (max-width:1250px){.topbar:has(.tabbtn) #actions a.btn:not(.starbtn)>span{display:none}.topbar:has(.tabbtn) #actions .appsbtn{font-size:0;gap:0}}
+@media (min-width:641px) and (max-width:1900px){.topbar:has(.tabbtn) #actions .long{display:none}}
+@media (min-width:641px) and (max-width:1250px){.topbar:has(.tabbtn) #actions a.btn>span{display:none}.topbar:has(.tabbtn) #actions .appsbtn{font-size:0;gap:0}}
 /* phones: the top bar on one line (icons only), the notice's text over its buttons, the link box's buttons in even pairs */
 @media (max-width:640px){
   .topbar{gap:8px}.topbar #actions{flex-wrap:nowrap;gap:6px;flex:none}
   .topbar #actions a.btn>span,.topbar #actions .btn .long{display:none}
-  .topbar #actions a.btn.starbtn{width:auto;padding:0 0 0 9px;gap:5px}.topbar #actions a.btn.starbtn>.st-n{display:inline-flex;margin:0;padding:0 8px 0 0;border:0;background:none;gap:3px;font-size:12.5px}
   .topbar #actions a.btn{width:36px;padding:0;gap:0;justify-content:center}
   .topbar #actions .appsbtn{font-size:0;gap:0;padding:0 8px}
   .vb{padding:12px;gap:8px 10px}.vb span:not(.spin){flex:1 1 calc(100% - 40px)}.vb .btn{flex:1;justify-content:center}
@@ -3307,26 +3280,6 @@ const PLAT = {
 // the posting apps in the top bar: each one's status at a glance, one click to connect or open it
 const APPS_BAR = {youtube: ["YouTube", "#FF0000", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>'], instagram: ["Instagram", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>'],
                   tiktok: ["TikTok", "#000", '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .59.04.86.13v-3.5a6.37 6.37 0 0 0-.86-.05A6.34 6.34 0 0 0 3.15 15.7a6.34 6.34 0 0 0 10.86 4.43 6.3 6.3 0 0 0 1.81-4.43V8.73a8.2 8.2 0 0 0 4.77 1.52V6.8a4.85 4.85 0 0 1-1-.11z"/></svg>']};
-/* The Star button: GitHub's own count, asked for again when the page is come back to (so a star just given shows). Opens GitHub. */
-const STAR_SVG = `<svg class="st-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>`;
-function loadStars(fresh) {
-  if (!fresh && Date.now() - (S.starsAt || 0) < 60000) return;
-  S.starsAt = Date.now();
-  return api("/api/stars" + (fresh ? "?fresh=1" : "")).then(r => { if (r.stars != null && r.stars !== S.stars) { S.stars = r.stars; drawShell(); return true; } }).catch(() => {});
-}
-// back from GitHub after a click on Star: GitHub's own number is up to a minute late, so ask until it moves (2 minutes at most)
-let starTimer = 0;
-function watchStars() {
-  clearTimeout(starTimer);
-  const end = Date.now() + 120000, ask = async () => { if (!await loadStars(true) && Date.now() < end) starTimer = setTimeout(ask, 13000); };
-  ask();
-}
-addEventListener("focus", () => { if (S.starGone) { S.starGone = false; watchStars(); } else if (S.starsAt) loadStars(); });
-function starBtn(url) {
-  if (!S.starsAt) loadStars();
-  const n = S.stars;
-  return `<a class="btn starbtn" href="${esc(url)}" data-act="star" target="_blank" rel="noopener" title="Star PeakCut on GitHub" aria-label="Star PeakCut on GitHub${n == null ? "" : `, ${n} stars`}">${ic("github")}<span class="st-t">Star</span><span class="st-n">${STAR_SVG}${n == null ? "" : phone() ? fmtK(n) : n.toLocaleString()}</span></a>`;
-}
 function appsBar() {      // one small button: three apps' icons overlapping, and how many accounts are connected (any network)
   const accs = S.accounts || [], n = accs.length;
   const icons = Object.entries(APPS_BAR).map(([k, [name, bg, svg]]) =>
@@ -3383,7 +3336,7 @@ const getVid = j => `<div class="getvid"><span class="nc-ic">${ic("down")}</span
 // people who aren't admins see a short note instead of posting controls; the admin sees how to set it up.
 const postSoon = () => !S.status.user?.is_admin && !Object.values(S.status.connect || {}).some(Boolean) && !S.status.zernio && !(S.accounts || []).length;
 const soonBox = (t = "Posting straight to YouTube, TikTok and Instagram isn't set up on this server yet. An admin can set it up in Settings, Connected apps. For now, download the clip and copy its post text.") => `<div class="soonbox"><span class="pill">Not set up</span><span>${esc(t)}</span></div>`;
-// Zernio: the recommended way to post. One API key from zernio.com reaches every account connected there, with no
+// Zernio: one way to post. One API key from zernio.com reaches every account connected there, with no
 // developer apps to register. The key is checked with Zernio when saved and never shown again.
 const ZN_NETS = [["youtube", "YouTube"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["twitter", "X"], ["linkedin", "LinkedIn"], ["threads", "Threads"]];
 function znCard(z, accs) {
@@ -3400,7 +3353,7 @@ function znCard(z, accs) {
       <div class="zn-tx"><b>Zernio</b><span>${accs.length ? `${accs.length} account${accs.length === 1 ? "" : "s"} connected` : "Post to every network with one key"}</span></div>
       ${z.ready ? act : `<a class="btn primary" href="${esc(z.link)}" target="_blank" rel="noopener" title="Free for 2 accounts, no card needed">Get a free key ${ic("upright")}</a>`}</div>
     ${key}${rows}
-    <div class="zn-foot"><span class="zn-nets" title="YouTube, Instagram, TikTok, X, LinkedIn and Threads">${ZN_NETS.map(([k]) => schPlat(k)).join("")}</span><a class="zbadge" href="${esc(z.link)}" target="_blank" rel="noopener">Powered by Zernio, our official sponsor</a></div></div>`;
+    <div class="zn-foot"><span class="zn-nets" title="YouTube, Instagram, TikTok, X, LinkedIn and Threads">${ZN_NETS.map(([k]) => schPlat(k)).join("")}</span></div></div>`;
 }
 const since = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
 function drawStream() {
@@ -3491,7 +3444,7 @@ function openAcct() {
   const u = S.status.user;
   const on = S.status.accounts !== false;
   p.innerHTML = `${on ? `<div class="who2"><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div>` : ""}
-    <button data-act="go" data-v="usage">${ic("bulb")}AI</button><button data-act="tour">${ic("play")}Take the tour</button>${S.status.links?.support ? `<a class="pop-a" href="${esc(S.status.links.support)}" target="_blank" rel="noopener">${ic("heart")}Support PeakCut</a>` : ""}${S.status.links?.follow ? `<button data-act="feedback">${ic("bulb")}Send feedback</button>` : ""}
+    <button data-act="go" data-v="usage">${ic("bulb")}AI</button><button data-act="tour">${ic("play")}Take the tour</button>${S.status.links?.follow ? `<button data-act="feedback">${ic("bulb")}Send feedback</button>` : ""}
     ${on ? `<button class="danger" data-act="logout">${ic("signout")}Sign out</button>` : ""}`;
   openPop(p, $("[data-act=acctmenu]"));
 }
@@ -3536,7 +3489,7 @@ async function checkNew(first) {
     lastNotice = Math.max(lastNotice, top); localStorage.setItem("lastNotice", lastNotice);
   } catch {}
 }
-/* feedback goes to the maker's Instagram. A problem's message is copied first, so it can be pasted there. */
+/* feedback opens the address in PEAKCUT_FOLLOW_URL. A problem's message is copied first, so it can be pasted there. */
 async function openFeedback(kind = "bug", context = "") {
   const url = S.status?.links?.follow;
   if (!url) return toast(context ? "Copy this message and open an issue on GitHub." : "There's no feedback link on this server.");
@@ -3665,11 +3618,6 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       `<button class="tabbtn ${S.ctab === k ? "on" : ""}" data-act="tab" data-t="${k}" role="tab" aria-selected="${S.ctab === k}">${ic(i)}${l}${n ? `<span class="n">${n > 99 ? "99+" : n}</span>` : ""}</button>`).join("");
     act = "";   // recording is started and stopped from the creator's page itself, not the header
   }
-  {                                  // Star and Support, on every page
-    const L = S.status.links || {};
-    act += (L.repo ? starBtn(L.repo) : "")
-        + (L.support ? `<a class="btn primary" href="${esc(L.support)}" target="_blank" rel="noopener" title="Help keep PeakCut free, running and updated">${ic("heart")}<span>Support<span class="long"> PeakCut</span></span></a>` : "");
-  }
   if (tabs && !c && phone()) { if (!S.hub) { title = {discover: {find: "Find streamers", mine: "My streamers"}[S.dzv], campaigns: {find: "Find campaigns", mine: "My campaigns"}[S.cpv]}[S.view] || title; sub = ""; } tabs = ""; }
   act = `${appsBar()}${act}`;   // on every page, before the page's own buttons
   const me = S.status.user;
@@ -3682,7 +3630,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const done = S.status.updated;
   let doneSeen = "";
   try { doneSeen = localStorage.getItem("peakcut_updated_seen") || ""; } catch {}
-  const upBar = done && done.version !== doneSeen ? `<div class="vb ok" role="status">${ic("check")}<span><b>PeakCut is updated.</b> ${S.status.zernio ? "New: post your clips to every platform with Zernio, our official sponsor." : `You have the latest version (${esc(done.version)}).`}${!done.mine ? "" : done.mine.kept ? " Your own changes are still in place." : ` Your own changes didn't fit the new version, so it runs without them. They are saved in <code style="overflow-wrap:anywhere">${esc(done.mine.folder)}</code>`}</span><button class="btn sm" data-act="updnew">See what's new</button><button class="btn sm primary" data-act="updseen">Got it</button></div>`
+  const upBar = done && done.version !== doneSeen ? `<div class="vb ok" role="status">${ic("check")}<span><b>PeakCut is updated.</b> You have the latest version (${esc(done.version)}).${!done.mine ? "" : done.mine.kept ? " Your own changes are still in place." : ` Your own changes didn't fit the new version, so it runs without them. They are saved in <code style="overflow-wrap:anywhere">${esc(done.mine.folder)}</code>`}</span><button class="btn sm" data-act="updnew">See what's new</button><button class="btn sm primary" data-act="updseen">Got it</button></div>`
     : up && !upd?.doing && up.latest !== upSeen ? `<div class="vb" role="status">${ic("up")}<span>${up.restart ? "<b>The new version is downloaded.</b> Close PeakCut and start it again to use it." : `A new version of PeakCut is out${up.behind ? `: <b>${up.behind} update${up.behind === 1 ? "" : "s"}</b> since yours` : ""}.`}</span>
     ${upd?.can ? `<button class="btn sm primary" data-act="updnow">Update now</button><button class="btn sm" data-act="updhow">What's new</button>` : `<button class="btn sm primary" data-act="updhow">${up.restart ? "What's new" : "How to update"}</button>`}<button class="btn sm ghost" data-act="updlater" aria-label="Hide until the next version">Later</button></div>` : "";
   const toolBar = S.status.no_ffmpeg ? `<div class="vb" role="alert">${ic("warn")}<span><b>PeakCut can't make clips yet: ffmpeg isn't installed on this computer.</b> Open a terminal, run <code>winget install Gyan.FFmpeg</code> (Mac: <code>brew install ffmpeg</code>, Linux: <code>sudo apt install ffmpeg</code>), then close PeakCut and start it again.</span></div>` : "";
@@ -3832,7 +3780,6 @@ const WN_VER = "2026-12-22";                 // the same string as config.RELEAS
 const WN_TITLE = "New in PeakCut";
 // post: only shown to people who can post from PeakCut yet
 const WN = [
-  {ic: "send", art: "zernio", t: "Post everywhere with Zernio", tag: "New", d: "One Zernio key posts your clips to YouTube, TikTok, Instagram, X, LinkedIn, Threads and more. Optional: your own apps still work."},
   {ic: "sliders", art: "auto", t: "Choose how many clips, how long, how good", tag: "New", d: "Set the number of clips, their length and the lowest score, or leave each on Auto."},
   {ic: "user", art: "cam", t: "Follow the speaker", tag: "New", d: "A layout that keeps the person talking in the middle of the clip. The facecam in gameplay clips now sits on the left, clear of the apps' buttons."},
   {ic: "chat", art: "lang", t: "Russian and Vietnamese", tag: "New", d: "Clip videos spoken in Russian, with captions in Cyrillic, and caption clips in Vietnamese. English words in Hindi and Urdu captions are spelled right."},
@@ -3840,16 +3787,14 @@ const WN = [
   {ic: "palette", t: "9 more caption fonts", d: "Pick them in Styles, from bold and condensed to handwritten and pixel."},
   {ic: "heart", t: "Credit the streamer", d: "Posts can name the streamer by themselves. Turn it on in a streamer's Setup."},
   {ic: "scissors", t: "A smoother Studio", d: "Add another clip after yours, and save or keep editing when you leave."},
+  {ic: "send", t: "Post with one Zernio key", d: "One key posts to YouTube, TikTok, Instagram, X, LinkedIn and Threads. Optional: your own apps still work."},
 ];
 const wnList = () => WN.filter(x => !x.post || !postSoon());
-// the networks Zernio posts to, with their own logos (drawn when the window opens: the logo tables come later in the page)
-const wnNets = () => ["youtube", "tiktok", "instagram", "twitter", "linkedin", "threads"].map(k => APPS_BAR[k] || PLAT_MORE[k]).filter(Boolean);
 const WN_ART = {
   styles: `<div class="wa-phones"><i class="wa-ph"><b class="wa-cap a">THIS IS</b></i><i class="wa-ph mid"><b class="wa-hook">BIG MOMENT</b><b class="wa-cap b">INSANE</b></i><i class="wa-ph"><b class="wa-cap c">no way</b></i></div>`,
   play: `<div class="wa-phones"><i class="wa-ph play"><span class="wa-tri"></span><b class="wa-cap a">WAIT</b><span class="wa-bar"><i></i></span></i></div>`,
   cam: `<div class="wa-game"><span class="wa-hud"></span><span class="wa-cam"><i></i></span></div>`,
   lang: `<div class="wa-langs"><span>English</span><span dir="rtl">اردو</span><span>हिंदी</span><span>Русский</span><span>Tiếng Việt</span></div>`,
-  zernio: () => `<div class="wa-zer"><img src="/brand/zernio.png" alt=""><span class="wa-zl"></span><div class="wa-nets">${wnNets().map(([n, bg, svg]) => `<i style="background:${bg}" title="${esc(n)}">${svg}</i>`).join("")}</div></div>`,
   tl: `<div class="wa-tl"><div class="wa-wave">${Array.from({length: 26}, (_, i) => `<i style="height:${18 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%"></i>`).join("")}<span class="wa-sel"></span></div><b class="wa-pause">${ic("pause")}Pause AI</b></div>`,
   ask: `<div class="wa-ask"><span>${ic("bulb")}the moment he talks about his dad</span><b>${ic("bulb")}Tell AI</b></div>`,
   kits: `<div class="wa-phones"><i class="wa-ph"><b class="wa-hook t1">NO WAY</b></i><i class="wa-ph mid fill"><b class="wa-hook t2">HE DID IT</b><b class="wa-cap b">INSANE</b></i><i class="wa-ph"><b class="wa-hook t3">wait…</b></i></div>`,
@@ -3937,29 +3882,10 @@ function keepStarting(jobs) {        // after a refresh from the server: keep th
 }
 const updatesPage = () => `<div class="wn-page"><div class="wn-hero"><span class="wn-k">${esc(WN_TITLE)}</span><h2>What's new in PeakCut</h2><p>The biggest changes, in one place.</p></div>
   <div class="wn-grid">${updRows()}</div></div>`;
-// a real clip made with PeakCut, playing without sound
-const SP_CLIP = `<span class="sp-clip"><video src="/brand/clip-example.mp4" poster="/brand/clip-example.jpg" autoplay muted loop playsinline disablepictureinpicture tabindex="-1"></video></span>`;
-// this release's pop-up is about one thing: Zernio, PeakCut's official sponsor, and posting everywhere
-function sponsorPop(d, then) {
-  d.innerHTML = `<form method="dialog" class="dlg sp-dlg">
-    <div class="sp-art"><span class="sp-k"><img src="/brand/zernio.png" alt="">Official sponsor</span><button class="wn-x" value="ok" aria-label="Close">${ic("x")}</button>
-      <div class="sp-flow" aria-hidden="true">${SP_CLIP}<span class="sp-line"></span>
-        <img class="sp-z" src="/brand/zernio.png" alt=""><span class="sp-line"></span>
-        <span class="sp-nets">${wnNets().map(([, bg, svg], i) => `<i style="background:${bg};--i:${i}">${svg}<em><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></em></i>`).join("")}</span></div></div>
-    <div class="sp-body"><h2>Your clips, on every platform</h2>
-      <p>PeakCut now posts with Zernio. Connect it once, turn on auto-post, and clips go out as soon as they're made.</p>
-      <p class="sp-nm">YouTube, TikTok, Instagram, X, LinkedIn and Threads</p>
-      <button class="btn primary sp-go" value="zernio" autofocus>Connect Zernio ${ic("arrowr")}</button>
-      <div class="sp-more"><button class="btn ghost sm" value="ok">Maybe later</button><button class="btn ghost sm" value="see">Everything new</button></div></div></form>`;
-  d.onclose = () => { if (d.open) return; const v = d.returnValue; d.innerHTML = ""; try { localStorage.setItem("wn_seen", WN_VER); } catch {}
-    if (v === "zernio") { S.setupOpen = "zernio"; go("settings", "apps"); } else if (v === "see") go("updates"); else then(); };
-  d.returnValue = "ok"; d.showModal();
-}
 function whatsNewOnce(force, after) {   // the pop-up, once per release; `after` runs once it is closed
   const then = () => after && after();
   if (!force) { try { if (localStorage.getItem("wn_seen") === WN_VER && !S.status?.news_always) return then(); } catch { return then(); } }
   const d = $("#formdlg"); if (d.open) return;
-  if (S.status?.zernio) return sponsorPop(d, then);
   d.innerHTML = `<form method="dialog" class="dlg wn-dlg"><div class="wn-hero"><span class="wn-k">${ic("bulb")}${esc(WN_TITLE)}</span><h2>What's new in PeakCut</h2>
       <p>${wnList().length} big new things.</p><button class="wn-x" value="ok" aria-label="Close">${ic("x")}</button></div>
     <div class="wn-body"><div class="wn-grid">${updRows()}</div></div>
@@ -6085,7 +6011,7 @@ function nextSteps(o) {
   const st = [];
   if (!S.creators.length) st.push(["Add your first creator", "Give each streamer their own workspace, settings and folder.", "newcreator"]);
   if (!S.jobs.length) st.push(["Make your first clips", "Paste a video link in the box above.", "focusurl"]);
-  if (!S.accounts.length && !postSoon()) st.push(["Connect a posting account", S.status.zernio ? "Recommended: paste one Zernio key. Or connect each network with your own apps." : "Connect a network in one click.", "go:settings"]);
+  if (!S.accounts.length && !postSoon()) st.push(["Connect a posting account", S.status.zernio ? "Paste one Zernio key, or connect each network with your own apps." : "Connect a network in one click.", "go:settings"]);
   if (S.creators.length && !S.creators.some(c => c.auto_watch)) st.push(["Turn on auto-record", "Record by itself whenever a streamer goes live.", "go:c:" + S.creators[0].id + ":setup"]);
   return st;
 }
@@ -6534,7 +6460,7 @@ function drawSchedule() {
         <button class="btn sm ${d.paused ? "primary" : ""}" data-act="schpause">${ic(d.paused ? "play" : "pause")}${d.paused ? "Resume" : "Pause"}</button></div></div>`;
   const note = d.paused ? `<div class="sch-note">${ic("pause")}<span>Posting is paused. Nothing goes out until you resume, except posts you send with Post now.</span></div>` : "";
   if (!accs.length && !(d.posts || []).length) {
-    return put(box, `<div class="sch-wrap">${tools}<div class="empty"><img src="/brand/favicon.svg" alt=""><b>Connect an account to start scheduling</b>${S.status.zernio ? "Add a Zernio key (recommended) or connect a network with your own apps" : "Connect YouTube, Instagram, TikTok, X, LinkedIn or Threads"}, then plan your clips here.
+    return put(box, `<div class="sch-wrap">${tools}<div class="empty"><img src="/brand/favicon.svg" alt=""><b>Connect an account to start scheduling</b>${S.status.zernio ? "Add a Zernio key or connect a network with your own apps" : "Connect YouTube, Instagram, TikTok, X, LinkedIn or Threads"}, then plan your clips here.
       <button class="btn primary" style="margin-top:12px" data-act="go" data-v="settings" data-t="apps">${ic("plug")}Connect accounts</button></div></div>`);
   }
   const today = schKey(Date.now()), by = {}, plats = [...new Set(accs.map(a => a.platform))], cnt = {};
@@ -7790,7 +7716,7 @@ async function drawSettings() {
         return `<div class="appcard"><div class="apphead"><span class="applogo">${logo}</span>
           <div class="apptx"><b>${name}${accs.length ? `<span class="appn">${accs.length} connected</span>` : ""}</b><span>${desc}</span></div><div class="appact">${act}</div></div>${listOf(accs)}${panel}</div>`;
       };
-      // Zernio comes first, as the recommended way to post; the server's own apps stay as the second choice
+      // Zernio comes first; the server's own apps are the second choice
       const own = `${postSoon() ? soonBox() : ""}<p class="help"${postSoon() ? " hidden" : ""}>${zn ? "For developers: connect each network with an app you make yourself." : "Press Connect and sign in on the platform's own page. PeakCut never sees your passwords."}</p>`;
       body.innerHTML = `<section class="set-sec"><h2>Connected apps</h2>${zn ? `<p class="help">Where PeakCut posts your clips.</p>
         ${znCard(zn, conn.filter(a => a.via === "zernio"))}<h2 style="margin-top:34px">Or use your own apps</h2>` : ""}${own}
@@ -9768,7 +9694,7 @@ document.addEventListener("change", async e => {
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, d = b.dataset;
-  if (b.tagName === "A" && a !== "star") e.preventDefault();      // (Star is a real link: it opens GitHub)
+  if (b.tagName === "A") e.preventDefault();
   try {
     if (a.startsWith("stu")) return stuAct(a, d, b);
     if (a === "go" && d.v !== "studio" && stuIsDirty() && !await stuLeave()) return;
@@ -10177,7 +10103,6 @@ document.addEventListener("click", async e => {
       await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {template: v}); toast("Making it again in this style. Posts wait for the new version.", "ok"); await tick(); return drawClipDlg(true); }
     if (a === "settab") { e.preventDefault(); if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
       S.tplEdit = null; S.stab = d.k; S.sdet = true; remember("settings", d.k); if (phone()) $("#main").scrollTop = 0; return drawSettings(); }
-    if (a === "star") { S.starGone = true; return; }      // the link itself opens GitHub
     if (a === "setback") { S.sdet = false; remember("settings", ""); $("#main").scrollTop = 0; return drawSettings(); }
     if (a === "updnew") return whatsNewOnce(true);
     if (a === "updseen") { try { localStorage.setItem("peakcut_updated_seen", S.status.updated?.version || ""); } catch {} return drawShell(); }

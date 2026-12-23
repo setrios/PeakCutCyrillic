@@ -1,13 +1,12 @@
 ---
 name: zernio-posting
-description: Post PeakCut clips to YouTube, Instagram, TikTok, X, LinkedIn and Threads through Zernio (zernio.com), the recommended way to post from PeakCut. Use when someone asks an agent to set up posting, post a finished clip, or schedule clips from PeakCut.
+description: Post PeakCut clips to YouTube, Instagram, TikTok, X, LinkedIn and Threads through Zernio (zernio.com). Use when someone asks an agent to set up posting, post a finished clip, or schedule clips from PeakCut.
 ---
 
 # Posting PeakCut clips through Zernio
 
-[Zernio](https://zernio.link/haziq-qasmi), PeakCut's sponsor, posts to YouTube, Instagram, TikTok, X, LinkedIn and Threads with one API
-key. PeakCut uses it as its recommended way to post clips; registering your own developer apps stays available as
-the alternative.
+[Zernio](https://zernio.com) posts to YouTube, Instagram, TikTok, X, LinkedIn and Threads with one API
+key. PeakCut can post clips through it; registering your own developer apps is the other way.
 
 There are two ways an agent can post. Prefer the first: PeakCut then handles the upload, spacing, daily limits,
 retries and the post status for you.
