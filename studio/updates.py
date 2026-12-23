@@ -6,7 +6,8 @@ request to the same address `git` itself uses, which has no hourly allowance to 
 changes does it ask GitHub's API what was added, to show the list. Nothing about this computer or its users is
 sent. The owner sees a notice in the dashboard within a minute or two, with no restart.
 
-    PEAKCUT_UPDATE_REPO     where to look (default: the project's own repository; a fork points at itself)
+    PEAKCUT_UPDATE_REPO     where to look (default: the GitHub repository this folder was cloned from, which is
+                            also where Update now gets the new version; the project's own if that can't be told)
     PEAKCUT_UPDATE_BRANCH   which branch (default: main)
     PEAKCUT_UPDATE_CHECK=0  never look
 
@@ -28,7 +29,35 @@ import httpx
 
 from . import config
 
-REPO = (config.env("PEAKCUT_UPDATE_REPO") or "haziqahmedqasmi/peakcut").strip().strip("/")
+
+
+def _git_folders() -> list:
+    """Where git keeps this copy's records: its .git folder, and for a worktree the main repository's too."""
+    g = config.ROOT / ".git"
+    if g.is_file():                          # a worktree or submodule: .git points somewhere else
+        g = (config.ROOT / g.read_text(encoding="utf-8").split(":", 1)[1].strip()).resolve()
+    places = [g]
+    if (g / "commondir").is_file():          # a worktree keeps its branches in the main repository's folder
+        places.append((g / (g / "commondir").read_text(encoding="utf-8").strip()).resolve())
+    return places
+
+
+def home() -> str:
+    """The GitHub repository this folder was cloned from ("owner/name"), so a fork hears about its own new versions."""
+    try:
+        for d in _git_folders():
+            if (d / "config").is_file():
+                part = re.search(r'^\[remote "origin"\]([^\[]*)', (d / "config").read_text(encoding="utf-8"), re.M)
+                url = re.search(r"^\s*url\s*=\s*(\S+)", part.group(1), re.M) if part else None
+                m = re.search(r"[/@]github\.com[/:]([\w.\-]+/[\w.\-]+?)(?:\.git)?/?$", url.group(1), re.I) if url else None
+                if m:
+                    return m.group(1)
+    except (OSError, IndexError, ValueError):
+        pass
+    return "haziqahmedqasmi/peakcut"
+
+
+REPO = (config.env("PEAKCUT_UPDATE_REPO") or home()).strip().strip("/")
 BRANCH = (config.env("PEAKCUT_UPDATE_BRANCH") or "main").strip()
 ON = config.env("PEAKCUT_UPDATE_CHECK", "1") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
 EVERY = 60
@@ -40,17 +69,12 @@ _started = False
 
 def current() -> str:
     """The commit this folder is on now, or "" when it was not installed with git (a downloaded zip, for example)."""
-    g = config.ROOT / ".git"
     try:
-        if g.is_file():                      # a worktree or submodule: .git points somewhere else
-            g = (config.ROOT / g.read_text(encoding="utf-8").split(":", 1)[1].strip()).resolve()
-        head = (g / "HEAD").read_text(encoding="utf-8").strip()
+        places = _git_folders()
+        head = (places[0] / "HEAD").read_text(encoding="utf-8").strip()
         if not head.startswith("ref:"):
             return head if re.fullmatch(r"[0-9a-f]{40}", head) else ""
         ref = head.split(":", 1)[1].strip()
-        places = [g]
-        if (g / "commondir").is_file():      # a worktree keeps its branches in the main repository's folder
-            places.append((g / (g / "commondir").read_text(encoding="utf-8").strip()).resolve())
         for d in places:
             f = d / ref
             if f.is_file():

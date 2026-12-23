@@ -27,6 +27,16 @@ check("the branch's commit is read", updates.current(), "a" * 40)
 check("...also when git has packed it away", updates.current(), "b" * 40)
 (fake / ".git" / "HEAD").write_text("c" * 40 + "\n")
 check("...and on a single commit", updates.current(), "c" * 40)
+def remote(url, section='remote "origin"'):
+    (fake / ".git" / "config").write_text(f'[core]\n\tbare = false\n[{section}]\n\turl = {url}\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n')
+    return updates.home()
+for url in ("https://github.com/someone/their-fork.git", "https://github.com/someone/their-fork", "git@github.com:someone/their-fork.git",
+            "ssh://git@github.com/someone/their-fork.git", "https://name:secret@github.com/someone/their-fork.git"):
+    check(f"a copy of a fork looks for news there, where Update now gets it from ({url.split('someone')[0]})", remote(url), "someone/their-fork")
+check("a copy from somewhere other than GitHub looks at the project itself", remote("https://example.com/someone/thing.git"), "haziqahmedqasmi/peakcut")
+check("...so does one that only has the fork under another name", remote("https://github.com/someone/x.git", 'remote "other"'), "haziqahmedqasmi/peakcut")
+(fake / ".git" / "config").unlink()
+check("...and one with no git settings", updates.home(), "haziqahmedqasmi/peakcut")
 config.ROOT = real_root
 check("this folder's own version is found", len(updates.current()), 40)
 
