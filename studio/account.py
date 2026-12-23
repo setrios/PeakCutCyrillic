@@ -20,6 +20,7 @@ def delete_clip(jid: str, cid: str) -> bool:
     """Move one clip to the Trash. The video and its other clips stay."""
     return trash.clip(jid, cid)
 
+
 def remove_clip_files(job, clip):
     """Delete one clip's files from its video's folder: the clip, its cover, captions, notes, the Studio's files and
     the stretch of video fetched just for it. Never the whole video's own file."""
@@ -56,6 +57,7 @@ def drop_video(jid: str) -> bool:
     name as before. A video with no clips goes to the Trash whole."""
     return trash.video_file(jid)
 
+
 def delete_many(job_ids: list, clip_ids: list, keep_clips: bool = False) -> dict:
     """Move several videos and clips to the Trash in one go. What is still being worked on is left alone and counted.
     With keep_clips, a video goes but the clips made from it stay."""
@@ -68,7 +70,12 @@ def delete_many(job_ids: list, clip_ids: list, keep_clips: bool = False) -> dict
         if _busy(job):
             out["skipped"] += 1
             continue
-        if drop_video(jid) if keep_clips else trash.video(jid):
+        try:
+            gone = drop_video(jid) if keep_clips else trash.video(jid)
+        except Busy:                                     # its file is open somewhere
+            out["skipped"] += 1
+            continue
+        if gone:
             whole.add(jid)
             out["videos"] += 1
     for jid, cid in dict.fromkeys(clip_ids):

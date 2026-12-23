@@ -157,6 +157,66 @@ with ctx.as_user(u.id):
     check("a video still being made can't be deleted", ok and listed(busy["id"]))
     busy["status"] = "done"; jobs.save(busy)
 
+    # ---- one of its clips is being made again: the video waits for it, or that clip would never be finished
+    again = video(); again["clips"][1]["status"] = "rendering"; jobs.save(again)
+    for what, go in (("a video", trash.video), ("a full video file", trash.video_file)):
+        try:
+            go(again["id"]); ok = False
+        except trash.Busy:
+            ok = True
+        check(f"{what} with a clip being made again can't be deleted", ok and listed(again["id"])
+              and (Path(again["dir"]) / "source.mp4").exists())
+    r = account.delete_many([again["id"]], [])
+    check("...and is left alone when many are deleted", r["skipped"] == 1 and r["videos"] == 0 and listed(again["id"]), str(r))
+    # one that got into the Trash like that before this was checked: it can be made again once restored
+    again.update(trashed=time.time()); jobs.save(again); restart(u.id)
+    check("a clip left unfinished in the Trash comes back ready to be made again",
+          trash.restore("video", again["id"]) and jobs.get(again["id"])["clips"][1]["status"] == "error")
+
+    # ---- a file another program has open (Windows refuses to move it): nothing is left half done
+    held = video(); hd = Path(held["dir"]); (hd / "buffer").mkdir(); (hd / "buffer" / "p1.ts").write_bytes(b"p" * 10)
+    real = os.replace
+    def refuse(a, b, *k, **kw):
+        if Path(a).name == "source.mp4":
+            raise PermissionError(13, "in use")
+        return real(a, b, *k, **kw)
+    def whole():
+        return (hd / "source.mp4").exists() and (hd / "buffer" / "p1.ts").exists()
+    os.replace = refuse
+    try:
+        trash.video_file(held["id"]); ok = False
+    except trash.Busy:
+        ok = True
+    finally:
+        os.replace = real
+    check("a full video that is open elsewhere stays as it was", ok and whole() and not (hd / "trash").exists()
+          and "video_trash" not in held and held["source_path"])
+    trash.video_file(held["id"])
+    os.replace = refuse
+    try:
+        trash.restore("file", held["id"]); ok = False
+    except trash.Busy:
+        ok = True
+    finally:
+        os.replace = real
+    check("...and one that can't be put back yet stays in the Trash whole", ok and held.get("video_trash")
+          and (hd / "trash" / "source.mp4").exists() and (hd / "trash" / "buffer" / "p1.ts").exists())
+    check("...until it can", trash.restore("file", held["id"]) and whole())
+
+    # ---- the PeakCut folder is moved while things are in the Trash: they still find their files
+    mv = video(); md = Path(mv["dir"]); (md / "clips" / "clip01.src.mp4").write_bytes(b"s" * 10)
+    mv["clips"][0]["src"] = str(md / "clips" / "clip01.src.mp4"); jobs.save(mv)
+    trash.clip(mv["id"], "clip01"); trash.video_file(mv["id"])
+    f = md / "job.json"; txt = f.read_text(encoding="utf-8")
+    import json
+    moved = json.loads(txt)
+    moved["trash"][0]["src"] = "/old/place/clips/clip01.src.mp4"; moved["video_trash"]["source_path"] = "/old/place/source.mp4"
+    f.write_text(json.dumps(moved), encoding="utf-8"); restart(u.id)
+    trash.restore("clip", mv["id"], "clip01"); trash.restore("file", mv["id"])
+    got = jobs.get(mv["id"])
+    check("after PeakCut is moved, a restored clip finds its piece of video", Path(got["clips"][0]["src"]).is_file(), got["clips"][0]["src"])
+    check("...and a restored full video its file", Path(got["source_path"]).is_file(), got["source_path"])
+
     # ---- the account goes, its Trash with it
     trash.video(busy["id"])
 check("deleting the account empties its Trash too", account.delete_account(u.id)["ok"] and u.id not in jobs._trashed)

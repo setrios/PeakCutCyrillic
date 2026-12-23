@@ -26,7 +26,9 @@ class Busy(Exception):
 
 
 def busy(job) -> bool:
-    return job["status"] in ("queued", "running", "live") or job["id"] in live.SESSIONS
+    """Still being made or recorded, or one of its clips is being made again."""
+    return job["status"] in ("queued", "running", "live") or job["id"] in live.SESSIONS \
+        or any(c.get("status") in ("queued", "rendering") for c in job.get("clips", []))
 
 
 def _mine() -> dict:
@@ -91,10 +93,8 @@ def video_file(jid: str) -> bool:
         return True                                 # already there
     d = Path(job["dir"])
     bin_ = d / FOLDER
-    bin_.mkdir(exist_ok=True)
-    for f in list(d.iterdir()):
-        if (f.is_file() and f.suffix.lower() in VIDEO_EXT) or (f.is_dir() and f.name in STREAM_DIRS):
-            _move(f, bin_ / f.name)
+    _move([f for f in d.iterdir() if (f.is_file() and f.suffix.lower() in VIDEO_EXT)
+           or (f.is_dir() and f.name in STREAM_DIRS)], bin_)
     job["video_trash"] = {"at": time.time(), "source_path": job.get("source_path") or "",
                           "was_deleted": bool(job.get("video_deleted"))}
     job.update(video_deleted=True, source_path="")
@@ -103,12 +103,24 @@ def video_file(jid: str) -> bool:
     return True
 
 
-def _move(a: Path, b: Path):
-    if b.is_dir():
-        shutil.rmtree(b, ignore_errors=True)
-    elif b.exists():
-        b.unlink()
-    shutil.move(str(a), str(b))
+def _move(files: list, to: Path):
+    """Move these into another folder of the same video: all of them, or none. Windows refuses to move a file that is
+    open somewhere (the video is playing, for example): what had moved already is then put back."""
+    new = not to.exists()
+    to.mkdir(exist_ok=True)
+    done = []
+    try:
+        for f in files:
+            if (to / f.name).is_dir():
+                shutil.rmtree(to / f.name, ignore_errors=True)
+            os.replace(f, to / f.name)
+            done.append(f)
+    except OSError:
+        for f in done:
+            os.replace(to / f.name, f)
+        if new:
+            shutil.rmtree(to, ignore_errors=True)
+        raise Busy("The video's file is open somewhere, for example playing in another tab. Close it and try again.")
 
 
 # ---------------------------------------------------------------- what is in it
@@ -234,12 +246,11 @@ def restore(kind: str, jid: str, cid: str = "") -> bool:
             return False
         d = Path(job["dir"])
         bin_ = d / FOLDER
-        for f in list(bin_.iterdir()) if bin_.is_dir() else []:
-            if not (d / f.name).exists():
-                shutil.move(str(f), str(d / f.name))
+        if bin_.is_dir():
+            _move([f for f in bin_.iterdir() if not (d / f.name).exists()], d)
         shutil.rmtree(bin_, ignore_errors=True)
         job.pop("video_trash", None)
-        job.update(source_path=vt.get("source_path") or "", video_deleted=bool(vt.get("was_deleted")))
+        job.update(source_path=jobs._remap(vt.get("source_path") or "", d), video_deleted=bool(vt.get("was_deleted")))
         jobs.save(job)
         return True
     return False

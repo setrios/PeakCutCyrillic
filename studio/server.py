@@ -1426,10 +1426,13 @@ def delete_job(jid: str, keep_clips: int = 0):
     job = _job_or_404(jid)
     if job["status"] in ("queued", "running", "live") or jid in live.SESSIONS:
         raise HTTPException(409, "This is still being worked on. Stop it or wait for it to finish first.")
-    if keep_clips:
-        account.drop_video(jid)              # the video goes to the Trash, the clips made from it stay
-    else:
-        trash.video(jid)                     # the video and its clips go to the Trash
+    try:
+        if keep_clips:
+            account.drop_video(jid)          # the video goes to the Trash, the clips made from it stay
+        else:
+            trash.video(jid)                 # the video and its clips go to the Trash
+    except account.Busy as e:
+        raise HTTPException(409, str(e))
     return {"ok": True, "kept": bool(keep_clips)}
 
 
@@ -1478,8 +1481,11 @@ def trash_list():
 @app.post("/api/trash/restore")
 def trash_restore(body: dict = Body(...)):
     _throttle("trash:" + ctx.uid(), 600, 600)
-    if not trash.restore(*_trash_item(body)):
-        raise HTTPException(404, "That is no longer in the Trash.")
+    try:
+        if not trash.restore(*_trash_item(body)):
+            raise HTTPException(404, "That is no longer in the Trash.")
+    except account.Busy as e:
+        raise HTTPException(409, str(e))
     return {"ok": True}
 
 

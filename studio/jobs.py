@@ -309,12 +309,15 @@ def _load_file(f: Path, uid: str):
         else:
             job.update(status="done", stage="Recording paused by a server update", was_live=True)
     buffered = job.get("kind") == "live" and any((f.parent / "buffer").glob("*.ts"))
-    for c in job.get("clips", []):
+    for c in job.get("clips", []) + job.get("trash", []):      # those in the Trash too: they may come back
         c.setdefault("captions", job["options"]["captions"])
         if c.get("src"):
             c["src"] = _remap(c["src"], f.parent / "clips")
+    for c in job.get("clips", []):
         if c.get("status") in ("rendering", "queued"):
-            if job.get("attach"):
+            if job.get("trashed"):          # nothing is made in the Trash: once restored, it can be made again
+                c.update(status="error", error="Interrupted by a restart. Open it and press Save and re-make.")
+            elif job.get("attach"):
                 c["status"] = "queued"  # the recording is still going: live.attach finishes these
             elif buffered and not c.get("src"):
                 c["status"] = "queued"  # the stream is still on disk: live.recover() finishes these
