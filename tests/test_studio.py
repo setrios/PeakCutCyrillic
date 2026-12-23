@@ -71,6 +71,19 @@ check("...and the page is told only that it is there", jobs.public(job)["clips"]
 err = export({"over": True, "words": info["words"], "hook": {"text": "New heading", "at": 1, "after": 3}})
 check("captions and heading drawn by the Studio", not err, err)
 
+# another clip joined on after this one: a copy, so it still plays when the other clip is deleted
+other = {"id": "clip02", "status": "done", "title": "Second", "file": "clip02.mp4"}
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=540x960:rate=25", "-f", "lavfi", "-i", "sine=frequency=300:sample_rate=44100",
+                "-t", "3", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(root / "clips" / "clip02.mp4")], check=True)
+extra = clipstudio.put_after(job, clip, job, other)
+(root / "clips" / "clip02.mp4").unlink()
+err = export({"after": [extra]})
+check("another clip is joined on after this one", not err and abs(length() - plain - 3) < 0.4, (err, plain, length()))
+check("...in this clip's size", (lambda p: (p["width"], p["height"]))(media.probe(root / "clips" / clip["file"])) == (1080, 1920))
+check("a made-up file name is not joined", "after" not in clipstudio.clean({"after": [{"file": "../../x.mp4"}]}, clip))
+check("its copy goes when it's taken off", not export({}) and not list((root / "clips").glob("*.after-*")))
+err = export({"over": True, "words": info["words"], "hook": {"text": "New heading", "at": 1, "after": 3}})
+
 clip["status"] = "queued"
 jobs.render_one(job, clip, said)
 check("a clip made again keeps the Studio's work", clip["status"] == "done" and clipstudio.has_work(clip) and not clip.get("studio_error"), clip.get("studio_error") or clip.get("error"))

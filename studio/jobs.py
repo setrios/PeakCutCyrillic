@@ -114,11 +114,19 @@ DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "la
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": "en",        # lang: the language spoken
             "template": "", "cap_lang": "", "ask": "",   # ask: Tell AI. cap_lang: the captions' language ("" is the language spoken)
-            "auto_count": False, "auto_len": False}      # left to the AI: how many clips, and how long each is
+            "auto_count": False, "auto_len": False,      # left to the AI: how many clips, and how long each is
+            "min_score": 0}      # only clips scoring this or higher are made; 0 leaves it to the AI
 AUTO_LEN = (10, 90)      # Length on Auto: each clip as long as its moment, inside these
 
 
-LIMITS = {"max_clips": (1, 50), "min_len": (5, 10800), "max_len": (10, 10800), "quality": (360, 2160)}
+LIMITS = {"max_clips": (1, 50), "min_len": (5, 10800), "max_len": (10, 10800), "quality": (360, 2160), "min_score": (0, 100)}
+
+
+def _scored(o: dict, found: list, model) -> list:
+    """The moments that reach the score asked for. Without the AI (picked by loudness) and on "Clip anyway" there is
+    no score to hold them to."""
+    low = 0 if o.get("force") or not model else int(o.get("min_score") or 0)
+    return [c for c in found if c.get("score", 0) >= low]
 
 
 def clean_options(options) -> dict:
@@ -199,6 +207,9 @@ def public(job) -> dict:
         out["kept"] = kept(job)
     ai = job.get("ai") or {}
     out["ai"] = {"tokens": ai.get("tokens", 0), "note": ai.get("note", ""), "used": bool(ai.get("model"))}   # never the model, never raw errors
+    from . import posting      # here, not at the top: posting imports this module
+    c = creators.get(job.get("creator")) if ctx.uid_or_none() else None      # streamers belong to a person
+    out["credit"] = posting.credit_line(c, job.get("uploader", "")) if c else ""   # shown under the post text, added when posted
     if job.get("status") == "queued":
         n = _q.ahead().get(job["id"])
         if n:
@@ -747,18 +758,19 @@ def _listen(job, clip, src: Path, off: float, words: list):
     caps = caps and clip.get("captions", True)      # captions turned off for this clip: no words asked for
     # The words' timing comes from the local model run on this very sound, so it matches the video exactly: the
     # recording's transcript can sit seconds away from the video when its clocks have slipped.
+    heard_in = _speech(job)
     try:
-        local = transcribe.transcribe(pcm, lang=_speech(job))
+        local = transcribe.transcribe(pcm, lang=heard_in)
     except Exception:  # noqa: BLE001 - the transcript the clip was found with
-        local = [dict(w, s=w["s"] - a, e=w["e"] - a) for w in words if a <= w["s"] <= b]
+        local, heard_in = [dict(w, s=w["s"] - a, e=w["e"] - a) for w in words if a <= w["s"] <= b], ""
     got = brain.listen(sound, pcm, b - a, clip["start"] - a, clip["end"] - a, int(o.get("min_len", 15)), int(o.get("max_len", 60)),
                        local, near=bool(clip.get("asked")), title=job.get("title") or "", why=clip.get("reason") or "",
                        hook=clip.get("hook") or "", retime=(lambda lang: brain.word_times(sound, lang)) if caps else None,
-                       spoken=job.get("lang") or "", heading=head)
+                       spoken=job.get("lang") or "", heading=head, local_lang=heard_in)
     if caps:
         try:                             # the last pass: misheard words fixed from what is being talked about
             talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
-            got["words"] = brain.fix_heard(got["words"], talk, job.get("title") or "")
+            got["words"] = brain.fix_heard(got["words"], talk, job.get("title") or "", got.get("lang") or "")
         except Exception:  # noqa: BLE001 - the words as heard
             pass
     if got.get("hook") and head and not o.get("hook_text"):   # a heading written for the final cut (never over the person's own)
@@ -1121,6 +1133,16 @@ def _render_one(job, clip, words):
             clip["end"] = new_end
         if clip["end"] <= clip["start"]:
             raise RuntimeError(f"Invalid clip timestamps: start ({clip['start']:.2f}s) must be before end ({clip['end']:.2f}s).")
+        # The gameplay layout puts the webcam on the left. A clip can be switched to it when it is re-made,
+        # on a video that was made with another layout and so never had a webcam looked for: the look is made
+        # here, on the render worker, rather than in the web request that asked for the re-make. The answer,
+        # including "there is none", is kept on the video so it is looked at once.
+        if ((clip.get("look") or {}).get("layout") or clip.get("layout")) == "gameplay" and not clip.get("facecam"):
+            usage.set_context(job.get("creator"), job.get("title") or "")
+            box = _facecam_at(job, src)
+            if box:
+                clip["facecam"] = box
+                save(job)
         if not clip.get("heard") and not clip.get("version") and not clip.get("listen_error") and can_listen():
             try:                         # the first time only: a clip someone has re-trimmed keeps their cut
                 usage.set_context(job.get("creator"), job.get("title") or "")
@@ -1159,7 +1181,7 @@ def _render_one(job, clip, words):
                 try:
                     usage.set_context(job.get("creator"), job.get("title") or "")
                     talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
-                    fixed = brain.fix_heard(raw, talk, job.get("title") or "")
+                    fixed = brain.fix_heard(raw, talk, job.get("title") or "", heard.get("lang") or job.get("lang") or "")
                     keep = [w for w in heard["words"] if not (clip["start"] - 0.3 <= w["s"] < clip["end"])]
                     heard.update(words=sorted(keep + fixed, key=lambda w: w["s"]))
                     heard.pop("raw", None)
@@ -1177,7 +1199,7 @@ def _render_one(job, clip, words):
                                              youtube_english=lambda: _english_part(job, clip))
                 try:                       # then read as one passage and proofread, each word on its own moment
                     talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
-                    raw = brain.fix_heard(raw, talk, job.get("title") or "")
+                    raw = brain.fix_heard(raw, talk, job.get("title") or "", job.get("lang") or "")
                 except Exception:  # noqa: BLE001 - the tidied words
                     pass
                 clip.update(fixed_words=raw, fixed_for=span)
@@ -1215,7 +1237,14 @@ def _render_one(job, clip, words):
                     pass
         # the last word on it: whatever was said, nothing is drawn in Hindi or Urdu script
         # (Urdu or Hindi asked for in their own script: drawn in it; any other language: never Hindi or Urdu script)
-        script = tl if tl in ("hi", "ur") and raw and clip.get("trans_for") == span + [tl] else ""
+        if tl in ("hi", "ur"):
+            script = tl if raw and clip.get("trans_for") == span + [tl] else ""
+        elif tl == "vi":   # captions picked in Vietnamese: the Vietnamese font, when the captions really are Vietnamese
+            script = "vi" if raw and (spoken == "vi" or clip.get("trans_for") == span + [tl]) else ""
+        elif not tl and spoken == "vi":   # Vietnamese spoken and left as spoken: its letters need that font too
+            script = "vi" if raw else ""
+        else:
+            script = ""
         local.update(script=script, cap_lang=tl)
         # a heading written in Urdu or Hindi letters is drawn in them; any other is kept to Latin letters as before
         local["hook"] = (clip.get("hook") or "") if script else roman.to_roman(clip.get("hook") or "")
@@ -1695,14 +1724,12 @@ def _covers(words: list, start: float, end: float) -> bool:
     return len(inside) >= 25 * minutes and inside[-1]["s"] >= start + 0.85 * (end - start)
 
 
-def _facecam(job) -> list | None:
-    """Where the webcam is in the source: once for the whole video, for every clip of it.
+def _webcam_in(path) -> list | None:
+    """Where the webcam is in this file, as [x, y, w, h], or None. Only a sure answer is used.
 
-    Only a sure answer is used. A box that is a scoreboard drawn over the game would
-    put a picture of a scoreboard in the corner of the clip. One frame is also shown to
-    the AI, which tells a person from a game character better than any measurement can;
-    what it says is measured again on the picture, so it cannot do any harm."""
-    path = job.get("source_path")
+    A box that is a scoreboard drawn over the game would put a picture of a scoreboard over the left of
+    the clip. One frame is also shown to the AI, which tells a person from a game character better than
+    any measurement can; what it says is measured again on the picture, so it cannot do any harm."""
     if not path or not Path(path).is_file():
         return None
     try:
@@ -1711,8 +1738,37 @@ def _facecam(job) -> list | None:
         return None
     if not box or box.get("conf") != "high":
         return None
-    job["facecam"] = [box["x"], box["y"], box["w"], box["h"]]
-    return job["facecam"]
+    return [box["x"], box["y"], box["w"], box["h"]]
+
+
+def _facecam(job) -> list | None:
+    """Where the webcam is in the source: once for the whole video, for every clip of it.
+
+    A look that finds nothing is remembered as well (`facecam_checked`), so a video without a webcam is
+    looked at once and never again, not once per clip and not once per re-make."""
+    return _facecam_at(job, job.get("source_path"))
+
+
+_cam_locks: dict = {}       # one per video: clips re-made together wait for the first one's look
+
+
+def _facecam_at(job, src) -> list | None:
+    """The webcam box for a clip being made now, looked for in `src` when the video has none known yet.
+
+    Runs on the render worker, so the look costs the person waiting nothing: a clip switched to the
+    gameplay layout when it is re-made may be the first thing to need a webcam on a video made with
+    another layout. Only a file that is still here can be looked at (the video, or a live clip's own
+    saved piece of the stream); the answer, including "there is none", is kept on the video."""
+    with _cam_locks.setdefault(job.get("id"), threading.Lock()):
+        if job.get("facecam") or job.get("facecam_checked"):
+            return job.get("facecam")
+        box, whole = _webcam_in(src), job.get("source_path")
+        if not box and whole and str(whole) != str(src):      # the same file is never shown to the AI twice
+            box = _webcam_in(whole)
+        job["facecam"], job["facecam_checked"] = box, True
+        if job.get("dir"):
+            save(job)
+        return box
 
 
 def _run_job(job):
@@ -1975,7 +2031,8 @@ def _run_job(job):
             found, ai = [], {}
         tokens += ai.get("tokens", 0)
         model = ai.get("model") or model
-        spare += [dict(c, start=round(c["start"] + shift, 2), end=round(c["end"] + shift, 2)) for c in ai.get("spare") or []]
+        found = _scored(o, found, ai.get("model"))
+        spare += [dict(c, start=round(c["start"] + shift, 2), end=round(c["end"] + shift, 2)) for c in _scored(o, ai.get("spare") or [], ai.get("model"))]
         if ai.get("note"):
             notes.append(ai["note"])
         if found and statics:
@@ -2003,7 +2060,7 @@ def _run_job(job):
             else:                          # no description of their own: 3 to 5 fitting hashtags go at the end of the AI's
                 hashtags.apply(c, words, job["title"], job["uploader"], game)
             # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
-            # stream with no webcam is not looked for again on every clip of it.
+            # video (or recording) with no webcam is not looked at again for its next clip.
             if o["layout"] == "gameplay" and face is False:
                 face = _facecam(job)
             if face:
@@ -2049,7 +2106,8 @@ def _run_job(job):
     if not clips:
         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
-    stage = "Done" if clips else "Done, but nothing clip-worthy was found"
+    stage = ("Done" if clips else f"Done, but no moment scored {o['min_score']} or higher" if o.get("min_score")
+             else "Done, but nothing clip-worthy was found")
     if forcing and not clips:
         stage = "Done, but there was no speech to clip"
     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0), done_at=round(time.time()))

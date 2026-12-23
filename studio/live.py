@@ -255,15 +255,16 @@ class Session:
         One frame goes to the AI as well, and whatever it says is measured again on the
         picture. A stream where the webcam is a square picture along the right edge, or
         one where there is no webcam at all and the game has panels of its own, is told
-        apart from a real camera by what moves: a person sits still, the game does not."""
+        apart from a real camera by what moves: a person sits still, the game does not.
+        A look that finds nothing is remembered too, so the stream is not looked at again."""
         try:
             box = facecam.detect(src, ask=brain.look_for_facecam)
         except Exception:  # noqa: BLE001 - a missing facecam is not a failure
-            return None
-        if not box or box.get("conf") != "high":
-            return None
-        self.job["facecam"] = [box["x"], box["y"], box["w"], box["h"]]
-        return self.job["facecam"]
+            box = None
+        box = [box["x"], box["y"], box["w"], box["h"]] if box and box.get("conf") == "high" else None
+        self.job["facecam"], self.job["facecam_checked"] = box, True
+        jobs.save(self.job)
+        return box
 
     # ---------------------------------------------------------------- the game this stream is
     def _game(self):
@@ -824,6 +825,8 @@ class Session:
                                                 ask=(self.job.get("options") or {}).get("ask", ""))  # Auto (0) asks for one
         except Exception as e:  # noqa: BLE001
             self.job["ai"]["last_error"] = str(e)[-200:]
+            if isinstance(e, ai.Busy):    # the AI on this machine was answering other streams: skipped, not a fault
+                return self._verdict(verdict, "Skipped: AI busy")
             return self._verdict(verdict, "AI error: " + str(e)[-80:])
         self.checks += 1
         self.tokens += tok
@@ -1002,16 +1005,25 @@ class Session:
         del self.verdicts[:-6]
 
     CLIP_WORDS = re.compile(r"\bclip(\s+(it|that|this))?\b", re.I)
+    # The same in Russian: only words that ask for a clip. "клип" on its own is left out: it is also a music video.
+    CLIP_WORDS_RU = {"клипни", "клипните", "клипаните", "клипайте", "заклипай", "заклипайте", "клипаем"}
     SAID_BEFORE, SAID_AFTER, SAID_GAP = 60, 15, 45
 
+    @classmethod
+    def asks_for_clip(cls, word: str) -> bool:
+        """Is this one word someone asking for a clip ("clip", "clip it", "клипни", "заклипайте"...)?"""
+        low = (word or "").lower().replace("ё", "е")
+        return bool(cls.CLIP_WORDS.search(re.sub(r"[^a-z' ]", "", low))) or re.sub(r"[^а-я]", "", low) in cls.CLIP_WORDS_RU
+
     def _triggers(self, new_words):
-        """Built in: when someone says "clip" ("clip it", "clip that"), the AI looks at that moment as soon as its
-        transcript is ready; people say it right after something worth clipping. Then the creator's own trigger
-        phrases from Setup, which clip straight away with no AI check. Neither applies in buffered review mode."""
+        """Built in: when someone says "clip" ("clip it", "clip that", or in Russian "клипни", "заклипайте"...), the
+        AI looks at that moment as soon as its transcript is ready; people say it right after something worth
+        clipping. Then the creator's own trigger phrases from Setup, which clip straight away with no AI check.
+        Neither applies in buffered review mode."""
         if self.settings.get("live_review"):
             return
         for w in new_words or []:
-            if self.CLIP_WORDS.search(re.sub(r"[^a-z' ]", "", w["w"].lower())) and w["s"] - self.last_said > self.SAID_GAP \
+            if self.asks_for_clip(w["w"]) and w["s"] - self.last_said > self.SAID_GAP \
                     and not self.said:
                 self.said = {"t": w["s"], "why": 'Someone said "clip"'}
                 self.last_said = w["s"]
@@ -1070,7 +1082,7 @@ class Session:
         if not self._cut(clip):
             return
         # Only the gameplay layout uses a webcam, and only once the clip's own file is written: the
-        # webcam is looked for in it, once per stream.
+        # webcam is looked for in it, once per stream, and a stream with none is not looked at again.
         if clip.get("layout") == "gameplay":
             if not self.facecam_checked:
                 self.facecam_box = self._find_facecam(clip["src"])
@@ -1408,9 +1420,9 @@ def recover(job):
 
 
 def _plain(word: str) -> str:
-    """A word reduced to its letters and digits, in any alphabet (no Arabic vowel marks, and Russian "ё" read as
-    "е", since people write either), for matching words up."""
-    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower().replace("ё", "е")))
+    """A word reduced to its letters and digits, in any alphabet (no Arabic vowel marks, ё read as е), for matching
+    words up."""
+    return re.sub(r"[^\w']|_", "", transcribe.ARABIC_MARKS.sub("", word.lower()).replace("ё", "е"))
 
 
 def attach(job) -> bool:

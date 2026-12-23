@@ -40,4 +40,30 @@ except live.NotLive as e:
     check("a live stream with no formats gives the plain sentence", str(e) == safe.NO_FORMATS, str(e))
 check("...and does not pause YouTube for everyone", not media.youtube_paused())
 
+# ---- YouTube holds a video's formats back: another way is asked, YouTube isn't paused, and the reason is plain
+HELD = "ERROR: [youtube] abcDEF12345: Requested format is not available. Use --list-formats for a list of available formats"
+asked = []
+
+
+def first_way_held(extra):
+    asked.append(extra)
+    if len(asked) == 1:
+        raise RuntimeError(HELD)
+    return "got it"
+
+
+def always_held(extra):
+    raise RuntimeError(HELD)
+
+
+check("a video with its formats held back is asked for another way", media._yt("https://youtu.be/abcDEF12345", first_way_held) == "got it" and len(asked) == 2, asked)
+try:
+    media._yt("https://youtu.be/abcDEF12345", always_held)
+    check("...and fails when no way has them", False)
+except RuntimeError as e:
+    said = safe.friendly(e)
+    check("...with a plain sentence", said == safe.NO_PICTURE and "--list-formats" not in said, said)
+check("...without pausing YouTube for other videos", not media.youtube_paused())
+check("a JavaScript runtime is always named", bool(media._js_runtimes()))
+
 sys.exit(1 if fails else 0)

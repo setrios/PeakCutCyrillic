@@ -1,0 +1,12 @@
+{
+  "name": "PeakCut",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg && pip install -r requirements.txt",
+  // The forwarded address stays private: only the person who opened the Codespace can reach it. Keep it so, because
+  // PeakCut has no sign-in unless PEAKCUT_ACCOUNTS=1 is set.
+  "postStartCommand": "nohup bash .devcontainer/start.sh > /tmp/peakcut.log 2>&1 &",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": { "label": "PeakCut", "onAutoForward": "notify" }
+  }
+}

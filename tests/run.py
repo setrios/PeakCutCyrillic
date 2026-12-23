@@ -60,12 +60,17 @@ def main() -> int:
                 ("hashtags made without an AI", ["tests/test_hashtags.py"]),
                 ("big uploads in pieces", ["tests/test_upload_parts.py", BASE]),
                 ("AI services", ["tests/test_ai.py"]),
+                ("the frame that follows the speaker", ["tests/test_track.py"]),
+                ("AI model lists and Save-and-test failures", ["tests/test_ai_catalog.py"]),
                 ("no sign-in, and the AI key from the dashboard", ["tests/test_local.py"]),
                 ("Hindi and Urdu captions in Roman letters", ["tests/test_roman.py"]),
                 ("turning captions off and back on", ["tests/test_captions.py"]),
                 ("ASS subtitle rendering", ["tests/test_render.py"]),
+                ("caption fonts: each bundled with its licence and really drawn", ["tests/test_fonts.py"]),
                 ("connecting YouTube, Instagram and TikTok", ["tests/test_connect.py"]),
+                ("every post credits the streamer", ["tests/test_credit.py"]),
                 ("the new-version notice", ["tests/test_updates.py"]),
+                ("updating a copy whose files were changed by hand", ["tests/test_update_own_changes.py"]),
                 ("no limits by default", ["tests/test_limits.py"]),
                 ("captions never overlap, stuck clips, sentence endings", ["tests/test_stuck.py"]),
                 ("ad breaks and frozen screens", ["tests/test_static.py"]),
@@ -123,6 +128,7 @@ def main() -> int:
                 ("clip timestamps stay in order before ffmpeg runs", ["tests/test_clip_timestamps.py"]),
                 ("one clip out of a long HLS video (Twitch)", ["tests/test_hls_section.py"]),
                 ("a clip starts where it was cut, not on a repeated frame", ["tests/test_clip_start.py"]),
+                ("posting through Zernio with one key, beside the direct accounts", ["tests/test_zernio.py"]),
                 ("posting to X, LinkedIn and Threads with your own apps", ["tests/test_networks.py"]),
                 ("a clip's stretch that came back as a scrap is never cut into a clip", ["tests/test_piece_check.py"]),
                 ("Auto brand kit: the AI picks one ready-made look for a whole video", ["tests/test_autostyle.py"]),
@@ -135,7 +141,8 @@ def main() -> int:
                 ("Clip it yourself: a part of a finished video marked by hand becomes a clip", ["tests/test_clip_by_hand.py"]),
                 ("the Studio: music, cuts, text and captions drawn onto a made clip", ["tests/test_studio.py"]),
                 ("Full videos deleted after a set time, keeping each clip's stretch", ["tests/test_keep_videos.py"]),
-                ("Clips ready sooner: drawn in pieces on idle processors, the same as in one go", ["tests/test_pieces.py"])]
+                ("Clips ready sooner: drawn in pieces on idle processors, the same as in one go", ["tests/test_pieces.py"]),
+                ("Russian: its speech model, Cyrillic captions and fonts, \"клипни\"", ["tests/test_russian.py"])]
         for name, args in runs:
             print(f"\n=== {name} ===", flush=True)
             r = subprocess.run([sys.executable, *args], cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")

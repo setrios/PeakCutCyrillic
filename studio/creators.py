@@ -22,7 +22,9 @@ DEFAULTS = {"name": "", "channel": "", "style": "bounce", "layout": "blur", "cap
             "game": "", "hook_text": "", "description_text": "",
             "trigger_words": "clip that, clip it",
             "autopost": False, "accounts": [], "post_min_score": 75, "post_gap_min": 45, "daily_cap": 6,
-            "privacy": "public", "post_footer": "", "rate_per_1k": 0.0, "channels": {},
+            "privacy": "public", "post_footer": "",
+            "post_credit": False,     # name the streamer in every post: on for a new streamer (create), off for one made before this
+            "rate_per_1k": 0.0, "channels": {},
             # buffered quality review: off by default. When on, a live recording is judged in batches, with pictures
             "live_review": False, "live_review_min": 10, "live_review_focus": "",
             "lang": "en",    # the language this creator speaks: picks the speech model, for live recordings too
@@ -456,7 +458,7 @@ def _clean(data: dict) -> dict:
         if k in NUMERIC:
             lo, hi = NUMERIC[k]
             v = max(lo, min(hi, int(float(v))))
-        elif k in ("auto_watch", "autopost", "ai_only_on_spike", "live_review"):
+        elif k in ("auto_watch", "autopost", "ai_only_on_spike", "live_review", "post_credit"):
             v = bool(v)
         elif k == "channels":
             v = {p: channel_link(str(u).strip()[:300]) for p, u in (v.items() if isinstance(v, dict) else []) if p in PLATFORMS and str(u).strip()}
@@ -552,7 +554,7 @@ def _write(c):
 
 
 def create(data: dict) -> dict:
-    c = _fix({**DEFAULTS, "must_clip_v": 1, **_clean(data)})     # new: whatever was picked, Off included, stands
+    c = _fix({**DEFAULTS, "must_clip_v": 1, "post_credit": True, **_clean(data)})     # new: whatever was picked, Off included, stands
     if not c["name"]:
         raise ValueError("Give the creator a name.")
     slug = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")[:40] or "creator"

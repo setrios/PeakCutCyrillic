@@ -191,7 +191,7 @@ check("Russian and Ukrainian captions keep the words that were said; Arabic stil
       [brain.needs_translation(x) for x in ("ru", "uk", "ru-RU", "ar")], [False, False, False, True])
 check("Russian and Ukrainian can also be picked as the captions' language", ("ru" in brain.CAP_LANGS, "uk" in brain.CAP_LANGS), (True, True))
 check("the AI writes hooks and titles of a Russian or Ukrainian video in its own language",
-      "a Russian\n  video Russian ones, a Ukrainian video Ukrainian ones" in brain.RULES and "Arabic, Russian" not in brain.RULES)
+      "Russian, Ukrainian, Belarusian and Bulgarian also stay in their own language" in brain.RULES and "Arabic, Russian" not in brain.RULES)
 said = [{"w": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate("привет как дела у тебя".split())]
 real_ask = brain.ask_ai
 asked = {}

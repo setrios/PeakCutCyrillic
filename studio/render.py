@@ -8,7 +8,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from . import config, roman, split, templates
+from . import config, roman, split, templates, track
 from .media import NO_WINDOW, open_at, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -27,21 +27,30 @@ HOOK = {"font": "Poppins ExtraBold", "size": 96, "ink": "14100E", "box": "FFFFFF
 # Urdu and Hindi in their own script: drawn with these whatever the style's font (its letters are Latin only), a
 # whole line at a time so the caption engine joins the letters and runs Urdu right to left
 # (heavy, rounded faces made for screens: the calligraphic Nastaliq and the thin Devanagari read badly on a video)
-SCRIPT_FONTS = {"ur": ("Noto Sans Arabic ExtraBold", "NotoSansArabic-ExtraBold.ttf", 1.0), "hi": ("Poppins ExtraBold", "Poppins-ExtraBold.ttf", 1.0)}
+SCRIPT_FONTS = {"ur": ("Noto Sans Arabic ExtraBold", "NotoSansArabic-ExtraBold.ttf", 1.0), "hi": ("Poppins ExtraBold", "Poppins-ExtraBold.ttf", 1.0),
+                # Vietnamese is written in Latin letters, but most caption fonts have none of its own (ơ, ư, the stacked
+                # tones), so it is drawn in Be Vietnam Pro (SIL OFL 1.1, from Google Fonts)
+                "vi": ("Be Vietnam Pro Bold", "BeVietnamPro-Bold.ttf", 1.0)}
 SIDE_MARGIN = 72  # a heading kept to a side: this far from the edge
-# The caption fonts have Latin letters only. Text in Cyrillic (Russian, Ukrainian) is drawn in a font of the same feel
-# that has them: Oswald for the tall narrow ones, Montserrat for the rest. Latin text never changes font.
-CYRILLIC_FONTS = {"Montserrat ExtraBold": "Montserrat-ExtraBold.ttf", "Oswald Bold": "Oswald-Bold.ttf"}
-CYRILLIC_TWIN = {"Anton": "Oswald Bold", "Bebas Neue": "Oswald Bold"}
-_CYRILLIC = re.compile(r"[Ѐ-ӿ]")
+# Russian and other Russian-style (Cyrillic) letters: most style fonts lack them, so captions or a heading that
+# have them are drawn with the closest font that has them: narrow for the narrow styles, rounded and playful ones
+# with Russo One, heavy for the others. Everything else about the style stays (colours, size, animation, capitals).
+CYRILLIC_FONTS = {"Montserrat ExtraBold": "Montserrat-ExtraBold.ttf", "Montserrat Black": "Montserrat-Black.ttf",
+                  "Oswald Bold": "Oswald-Bold.ttf"}
+HAS_CYRILLIC = {*CYRILLIC_FONTS, "Russo One", "Pacifico", "Press Start 2P", "Rubik Mono One"}     # style fonts that draw Cyrillic themselves
+CYRILLIC_FOR = {"Poppins ExtraBold": "Montserrat ExtraBold", "Righteous": "Montserrat ExtraBold",
+                "Anton": "Oswald Bold", "Bebas Neue": "Oswald Bold", "Barlow Condensed ExtraBold": "Oswald Bold", "Bangers": "Russo One", "Luckiest Guy": "Russo One",
+                "Lilita One": "Russo One", "Titan One": "Russo One"}   # any other style font: Montserrat Black
 FONT_FILES = {**templates.FONTS, **{n: f for n, f, _ in SCRIPT_FONTS.values()}, **CYRILLIC_FONTS}
 
 
-def cyrillic_twin(font: str, *texts) -> str:
-    """The font to draw these words in: the one asked for, or its Cyrillic twin when any of them is in Cyrillic."""
-    if font in CYRILLIC_FONTS or not any(_CYRILLIC.search(str(t or "")) for t in texts):
-        return font
-    return CYRILLIC_TWIN.get(font, "Montserrat ExtraBold")
+def cyrillic_font(name: str, text: str) -> str:
+    """The font to draw this text in: the style's own, or its Cyrillic stand-in when the text has Cyrillic letters."""
+    if not roman.has_cyrillic(text) or name in HAS_CYRILLIC:
+        return name
+    return CYRILLIC_FOR.get(name, "Montserrat Black")
+
+
 CAP_MAX_W = 960   # captions never run wider than this, whatever is said
 
 
@@ -182,8 +191,9 @@ def install_fonts():
 LAYOUTS = {"blur": "Full frame + blurred fill", "zoom": "Zoomed in + blurred fill", "crop": "Fill the screen (centre crop)",
            "left": "Fill the screen, keep the left side", "right": "Fill the screen, keep the right side",
            "fit": "Full frame on black", "split": "Split screen: left half on top, right half below (two people)",
-           "gameplay": "Gameplay fills the screen, facecam in the corner",
-           "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera"}
+           "gameplay": "Gameplay fills the screen, facecam on the left",
+           "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera",
+           "track": "Follow the speaker: full screen, the frame follows the person as they move"}
 _FILLS = ("crop", "left", "right", "gameplay")      # layouts where the picture covers the whole frame
 
 
@@ -198,8 +208,7 @@ def _clean(text):
 
 
 def _key(word):
-    """A word reduced to its letters and digits, in any alphabet, for matching the highlighted words."""
-    return re.sub(r"[^\w']|_", "", word.lower().replace("ё", "е"))
+    return re.sub(r"[^\w']|_", "", word.lower().replace("ё", "е"))   # any alphabet: Russian highlight words light up too
 
 
 def _groups(words, per):
@@ -444,12 +453,17 @@ def _round_box(x0, y0, x1, y1, r):
             f"l {n(x0)} {n(y0 + r)} b {n(x0)} {n(y0)} {n(x0)} {n(y0)} {n(x0 + r)} {n(y0)}")
 
 
-_SCRIPT_RANGES = {"ur": re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]"), "hi": re.compile(r"[\u0900-\u097F]")}
+_SCRIPT_RANGES = {"ur": re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]"), "hi": re.compile(r"[\u0900-\u097F]"),
+                  "vi": re.compile(r"[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9]")}   # the letters only Vietnamese has
 
 
 def _in_script(text, script) -> bool:
-    """Is this text written (mostly) in the given script's own letters (Urdu or Devanagari)?"""
+    """Is this text written (mostly) in the given script's own letters (Urdu or Devanagari), or, for "vi", in
+    Vietnamese (any of its own letters in it at all: one is enough, a heading with a single such letter would
+    still show a box in the heading's own font)?"""
     rx, letters = _SCRIPT_RANGES.get(script), [c for c in str(text or "") if c.isalpha()]
+    if script == "vi":
+        return bool(rx and any(rx.match(c) for c in letters))
     return bool(rx and letters and sum(1 for c in letters if rx.match(c)) >= len(letters) / 2)
 
 
@@ -522,8 +536,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if b - a < 0.1:
             continue
         look = templates.clean_look({"hook": {**t, "out": t.get("out") if t.get("out") not in (None, "none") else "fade", "after": max(1, round(b - a - 0.25))}})["hook"]
+        look["font"] = cyrillic_font(look["font"], t["text"])
         look["after"] = max(0.3, b - a - HOOK_SPEED.get(look.get("speed"), 0.25) - 0.1)     # gone by its end, with its way out
-        look["font"] = cyrillic_twin(look["font"], t["text"])     # Russian, Ukrainian: a font that has Cyrillic letters
         dx = int(round(W * (t.get("x", 50) - 50) / 100))      # moved left or right of the middle
         for e in _hook_events(_clean(t["text"]), b - a, int(H * t.get("y", 50) / 100), None, look):
             ev.append(_shift(_move_x(e, dx) if dx else e, a))
@@ -541,11 +555,11 @@ def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, not
         # the heading keeps its own font and design: the script's font only when the heading itself is written in it
         if _in_script(hook, script):
             hook_look = dict(hook_look or templates.clean_look({})["hook"], font=name, upper=False)
-    else:                       # Russian, Ukrainian: the same style, in a font that has Cyrillic letters
-        st["font"] = cyrillic_twin(st["font"], *(w.get("w") for w in words))
-        look = hook_look or templates.clean_look({})["hook"]
-        if cyrillic_twin(look["font"], hook) != look["font"]:
-            hook_look = dict(look, font=cyrillic_twin(look["font"], hook))
+    elif roman.has_cyrillic(" ".join(w.get("w", "") for w in words)):
+        st.update(font=cyrillic_font(st["font"], "Ж"))
+    if roman.has_cyrillic(hook) and not _in_script(hook, script):
+        hl = hook_look or templates.clean_look({})["hook"]
+        hook_look = dict(hl, font=cyrillic_font(hl["font"], hook))
     words = [dict(w, s=w["s"] - CAPTION_LEAD, e=w["e"] - CAPTION_LEAD) for w in words]
     strong = {_key(h) for h in highlight if _key(h)}
     head = f"""[Script Info]
@@ -570,12 +584,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         ev = [_shift(e, hook_at) for e in ev]
     note = _clean(note)[:60]
     if note:                            # the campaign's fixed line (a tag, a link), small, just under the heading
-        nfont = cyrillic_twin(HOOK["font"], note)
+        nfont = cyrillic_font(HOOK["font"], note)
         nf, ns = _Font.get(nfont), 46
         if nf.width(note, ns) > 940:
             ns = max(26, int(ns * 940 / nf.width(note, ns)))
         ny = ((info or {}).get("bottom") or hook_y) + 50
-        fn = "" if nfont == HOOK["font"] else "\\fn" + nfont
+        fn = f"\\fn{nfont}" if nfont != HOOK["font"] else ""
         ev.append(f"Dialogue: 4,{_ts(0)},{_ts(dur)},Note,,0,0,0,,{{\\an5\\pos({W // 2},{ny:.0f})\\fs{ns}{fn}}}{note}")
     f = _Font.get(st["font"])
     inside = [dict(w, w=_clean(w["w"])) for w in words if w["s"] >= start - 0.05 and w["s"] < end]
@@ -690,16 +704,33 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return head + "\n".join(ev) + "\n"
 
 
-PIP_W = 380            # how wide the facecam is in the 1080-wide frame
-PIP_MARGIN = 26
-
-
 PIP_W = 380            # how wide the facecam is in the 1080-wide frame (the gameplay layout)
-PIP_MARGIN = 26
 LOUD = "loudnorm=I=-14:TP=-1.5:LRA=11"
 # The frame rate of a clip, counted from its first moment. The picture is never moved to zero by itself: the sound and
 # the picture are cut together (media.open_at), and a picture that starts late is filled with its first frame.
 RATE = f"fps={config.OUT_FPS}:start_time=0"
+PIP_MAX_H = 300        # the tallest the facecam may be; a narrower webcam gets narrower, not taller
+HOOK_HALF = 130        # how far a heading of up to two lines reaches above and below its centre
+
+
+def _pip_box(facecam):
+    """Where the webcam goes in the clip: (x, y, width, height), or None when there is no webcam.
+
+    The place is the one in the settings (config.CAM_X, CAM_Y), kept inside the clip."""
+    if not facecam or len(facecam) != 4:
+        return None
+    fx, fy, fw, fh = (int(v) for v in facecam)
+    if fw <= 8 or fh <= 8:
+        return None
+    pip_w, pip_h = PIP_W, max(2, int(round(PIP_W * fh / fw)))
+    if pip_h > PIP_MAX_H:
+        # a narrow webcam (a phone held upright) would come out very tall at the usual width: it is kept
+        # to a sensible height and gets narrower instead, still against the same edge
+        pip_w, pip_h = max(2, int(round(PIP_MAX_H * fw / fh))), PIP_MAX_H
+    pip_w, pip_h = pip_w // 2 * 2, pip_h // 2 * 2          # even sizes, as the video encoder wants
+    x = max(0, min(W - pip_w, int(config.CAM_X)))
+    y = max(0, min(H - pip_h, int(config.CAM_Y)))
+    return x, y, pip_w, pip_h
 
 
 def _filter(layout, fg_h, facecam=None, fill=None):
@@ -707,16 +738,16 @@ def _filter(layout, fg_h, facecam=None, fill=None):
     # its sound (media.open_at).
     head = f"[0:v]{RATE}"
     colour = fill                    # (the name "fill" is used below for the filling layouts)
-    if layout == "gameplay" and facecam:
-        # The game fills the screen, and the webcam sits in the top corner of it, so a viewer sees
-        # the play and the face at the same time.
+    pip = _pip_box(facecam) if layout == "gameplay" else None
+    if pip:
+        # The game fills the screen, and the webcam sits over it where the settings put it (by default
+        # on the left, a little above the middle), so a viewer sees the play and the face at once.
         fx, fy, fw, fh = (int(v) for v in facecam)
-        if fw > 8 and fh > 8:
-            pip_h = max(2, int(round(PIP_W * fh / fw)))
-            return (f"{head},split=2[base][fc];"
-                    f"[base]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1[b];"
-                    f"[fc]crop={fw}:{fh}:{fx}:{fy},scale={PIP_W}:{pip_h},setsar=1[p];"
-                    f"[b][p]overlay={W - PIP_W - PIP_MARGIN}:{PIP_MARGIN}[v0];")
+        px, py, pw, ph = pip
+        return (f"{head},split=2[base][fc];"
+                f"[base]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1[b];"
+                f"[fc]crop={fw}:{fh}:{fx}:{fy},scale={pw}:{ph},setsar=1[p];"
+                f"[b][p]overlay={px}:{py}[v0];")
     fill = f"{head},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
     if layout == "crop" or (layout == "gameplay" and not facecam):
         return fill + ",setsar=1[v0];"
@@ -742,10 +773,13 @@ def _filter(layout, fg_h, facecam=None, fill=None):
 
 
 def _hook_y(layout, hook_y, facecam=None):
-    """Where the heading goes. In the gameplay layout the webcam sits in the top corner, so a heading
-    across the top would run under it: it goes just below the picture instead."""
-    if layout == "gameplay" and facecam and len(facecam) == 4 and facecam[2] > 8:
-        return PIP_MARGIN + int(round(PIP_W * facecam[3] / facecam[2])) + 32
+    """Where the heading goes. It stays where it is unless the webcam has been set where the heading
+    would run under it; then it goes just below the picture instead."""
+    pip = _pip_box(facecam) if layout == "gameplay" else None
+    if pip:
+        _, py, _, ph = pip
+        if py < hook_y + HOOK_HALF and py + ph > hook_y - HOOK_HALF:
+            return py + ph + HOOK_HALF + 16
     return hook_y
 
 
@@ -787,7 +821,7 @@ def needed_height(look, cam_src=None, aspect=16 / 9) -> int:
         return max(dw / (rw * aspect), dh / rh) / SLACK
     if cam and cam["stack"]:
         dw, dh = W, H - cam["bh"]
-    elif look["layout"] in _FILLS or look["layout"] == "podcast":    # a podcast split enlarges narrow parts
+    elif look["layout"] in _FILLS or look["layout"] in ("podcast", "track"):    # these enlarge narrow parts
         dw, dh = W, H
     elif look["layout"] == "zoom":
         dw, dh = W, 1000
@@ -907,12 +941,22 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             traceback.print_exc()
         if not podcast:
             want = "blur"
+    follow = None
+    if want == "track":                   # the frame follows the person speaking (studio/track.py)
+        try:
+            follow = track.plan(src, start, end, seen_w, seen_h, crop)
+        except Exception:  # noqa: BLE001 - the clip is still made, filling the screen from the middle
+            traceback.print_exc()
+        want = "crop"
     layout, fg_h, hook_y, cap_y = geometry(seen_w, seen_h, want)
     if podcast:
         layout, hook_y, cap_y = "podcast", 200, H // 2
-    cam = None if podcast else cam_plan(look.get("cam"), look.get("cam_src") or extras.get("cam"), src_w, src_h)   # drawn on the style, else found
-    # The gameplay layout: the webcam (found in pixels of the source, clip["facecam"]) in the top corner of the game,
-    # and the heading just below it. With a style's own cam box, that box is used instead.
+    if follow:
+        layout = "track"
+    cam = None if podcast or follow else cam_plan(look.get("cam"), look.get("cam_src") or extras.get("cam"), src_w, src_h)   # drawn on the style, else found
+    # The gameplay layout: the webcam (found in pixels of the source, clip["facecam"]) over the game where the
+    # settings put it (by default on the left), with the heading moved below it if they overlap. With a style's
+    # own cam box, that box is used instead.
     face = clip.get("facecam") if layout == "gameplay" and not cam and not gs else None
     if layout == "gameplay" and not (face and len(face) == 4):
         layout, face = "crop", None       # no webcam found: the game fills the screen, which is still the right shape
@@ -939,7 +983,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         # The title and description are also written into the file itself, for any place that reads them from it.
         meta = {"title": clip.get("title") or "", "description": clip.get("description") or "", "comment": clip.get("description") or ""}
         got = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, look, cam, crop, face, info, extras, meta,
-                         picture=split.graph(podcast, crop) if podcast else "")
+                         picture=split.graph(podcast, crop) if podcast else track.graph(follow, crop) if follow else "")
         return dict(got, layout=layout, hook_y=hook_y, cap_y=cap_y)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -1062,7 +1106,7 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
             more += ["-loop", "1", "-i", f.name]
             frame[k] = n
             n += 1
-    if picture:                                           # the podcast split's own graph
+    if picture:                                           # the podcast split's own graph, or the frame that follows the speaker
         fc = picture
     elif cam:
         fc = cam_filter(cam, layout, fg_h, crop, frame)

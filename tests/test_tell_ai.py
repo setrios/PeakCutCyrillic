@@ -69,6 +69,10 @@ check("a live check carries the note", "every clutch play" in seen["prompts"][-1
 # Auto in the link box's options: how many clips and how long each is, left to the AI
 o = jobs.clean_options({"auto_count": True, "auto_len": True, "max_clips": 4})
 check("Auto how many and Auto length are kept", o.get("auto_count") is True and o.get("auto_len") is True, o)
+check("a lowest score is kept, inside 0 to 100", jobs.clean_options({"min_score": 400}) == {"min_score": 100})
+two = [{"score": 60}, {"score": 85}]
+check("only moments reaching the lowest score are clipped", jobs._scored({"min_score": 70}, two, "m") == [{"score": 85}] and jobs._scored({}, two, "m") == two)
+check("...but not without the AI, or on Clip anyway", jobs._scored({"min_score": 70}, two, None) == two and jobs._scored({"min_score": 70, "force": True}, two, "m") == two)
 check("...and only a real yes turns them on", jobs.clean_options({"auto_count": "yes"}).get("auto_count") is False)
 
 print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED: {fails}")

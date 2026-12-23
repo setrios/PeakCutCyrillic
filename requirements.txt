@@ -11,7 +11,10 @@ SQLAlchemy==2.0.57
 uvicorn==0.54.0
 # Python 3.11 and newer get the newest yt-dlp with its YouTube signature scripts (yt-dlp-ejs); 2026.10.26 needs
 # Python 3.11, so older setups stay on the previous one
-yt-dlp==2026.10.21; python_version < "3.11"
+yt-dlp[default]==2026.10.21; python_version < "3.11"
 yt-dlp[default]==2026.10.26; python_version >= "3.11"
-pillow==11.3.0
+# Deno solves YouTube's JavaScript check: without it YouTube holds back most videos ("Requested format is not available")
+deno==2.9.9; platform_machine == "x86_64" or platform_machine == "AMD64" or platform_machine == "aarch64" or (sys_platform == "darwin" and platform_machine == "arm64")
+pillow==12.3.0; python_version < "3.11"     # 13 needs Python 3.11
+pillow==13.0.0; python_version >= "3.11"
 opencv-python-headless==5.1.0.95   # finding a streamer's facecam (YuNet); PeakCut works without it

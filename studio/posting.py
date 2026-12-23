@@ -1,4 +1,5 @@
 """Post queue: decides when each finished clip goes to which account, posts it, and tracks views."""
+import re
 import secrets
 import threading
 import time
@@ -6,7 +7,7 @@ from pathlib import Path
 
 import json
 
-from . import accounts, alerts, config, creators, ctx, jobs, live
+from . import accounts, alerts, config, creators, ctx, jobs, live, zernio
 
 _lock = threading.RLock()
 _FILE = config.DATA_DIR / "posts.json"
@@ -48,7 +49,7 @@ def _mirror(p):
     job = jobs.get(p["job"])
     clip = next((c for c in job["clips"] if c["id"] == p["clip"]), None) if job else None
     if clip is not None:
-        clip.setdefault("posts", {})[p["id"]] = {k: p.get(k) for k in ("account", "account_name", "platform", "status", "url", "due_at", "error", "processing", "draft")}
+        clip.setdefault("posts", {})[p["id"]] = {k: p.get(k) for k in ("account", "account_name", "platform", "status", "url", "due_at", "error", "processing", "via", "draft")}
         jobs.save(job)
 
 
@@ -101,7 +102,7 @@ def enqueue(job, clip, account_ids, now=False, at=None, day=None, gap_min=None, 
                 used = sum(1 for p in _mine() if p["status"] in OPEN + ("posted",) and p.get("platform") == plat
                            and d0 <= (p.get("posted_at") or p["due_at"]) < d0 + 86400)
                 if used + n > dcap:
-                    name = accounts.PLATFORM_NAMES.get(plat, plat)
+                    name = accounts.ZERNIO_NAMES.get(plat, plat)
                     raise ValueError(f"{name} already has {used} of {dcap} posts on this day. Pick another day for {name}.")
         for aid in account_ids:
             acc = accounts.get(aid)
@@ -116,7 +117,7 @@ def enqueue(job, clip, account_ids, now=False, at=None, day=None, gap_min=None, 
                  "due_at": due, "created": time.time(), "title": clip.get("title") or clip.get("hook") or "Clip",
                  "score": clip.get("score", 0), "tries": 0, "url": "", "remote_id": "", "error": None, "views": None,
                  "now": bool(now)}     # "Post now" was pressed: it goes out even while posting is paused
-            if tt and acc["platform"] == "tiktok":
+            if tt and acc["platform"] == "tiktok" and not accounts.is_zernio(acc):
                 p.update(draft=tt["mode"] == "draft", tt=tt)
             _posts.append(p)
             made.append(p)
@@ -149,11 +150,36 @@ def on_clip_ready(job, clip):
         creators.log(c["id"], f"Queued for {len(made)} account(s): {clip.get('title') or clip.get('hook')}")
 
 
-def _caption(clip, creator):
+# a channel's own page on each site: not a video, a clip or one of the site's own pages
+_CHANNEL = re.compile(r"(?:^|[/.])(?:(youtube)\.com/(@[\w.\-]+)|(twitch)\.tv/(?!(?:videos|directory|clip|popout|moderator)(?:[/?]|$))(\w+)(?=/?(?:$|[?#]))"
+                      r"|(kick)\.com/(?!(?:video|videos|clips|categories|browse)(?:[/?]|$))([\w\-]+)(?=/?(?:$|[?#])))", re.I)
+
+
+def _who(creator, uploader="") -> tuple:
+    """Who made the original stream, and on which site: the name in their channel link, else the channel's own name,
+    else what they are called in PeakCut."""
+    for url in [creator.get("channel", "")] + list((creator.get("channels") or {}).values()):
+        m = _CHANNEL.search(url or "")
+        if m:
+            site, name = next((s, n) for s, n in zip(m.groups()[::2], m.groups()[1::2]) if n)
+            return name, "" if site.lower() == "youtube" else f" on {site.capitalize()}"
+    return uploader or creator.get("name", ""), ""
+
+
+def credit_line(creator, uploader="") -> str:
+    """The line naming the streamer that a post will carry: empty when turned off, or when the line the person added
+    themselves already names them (as a whole word: "Kai" is not named by "Kaiser")."""
+    who, site = _who(creator, uploader) if creator.get("post_credit") else ("", "")
+    if not who or re.search(rf"(?<![\w.\-]){re.escape(who.lstrip('@'))}(?![\w\-])", creator.get("post_footer") or "", re.I):
+        return ""
+    return f"🎥 Credit: {who}{site}"
+
+
+def _caption(clip, creator, uploader=""):
     # A description the person wrote themselves is posted as it is, without the AI's hashtags added to it, and
     # one that already ends with its hashtags does not get them twice.
     tags = "" if clip.get("fixed_description") or clip.get("hashtags_in_description") else " ".join("#" + h for h in clip.get("hashtags", []))
-    return "\n\n".join(x for x in (clip.get("description", ""), tags, creator.get("post_footer", "")) if x)
+    return "\n\n".join(x for x in (clip.get("description", ""), credit_line(creator, uploader), tags, creator.get("post_footer", "")) if x)
 
 
 _yt_pause = [0.0]          # YouTube posts wait until this time (the app's daily allowance from Google is used up)
@@ -168,7 +194,7 @@ def _pacific_midnight() -> float:
 
 
 def _post(p):
-    if p.get("platform") == "youtube" and time.time() < _yt_pause[0]:
+    if p.get("platform") == "youtube" and time.time() < _yt_pause[0] and not accounts.is_zernio(accounts.get(p["account"])):
         p.update(due_at=_yt_pause[0] + 60)
         _save()
         return
@@ -187,7 +213,15 @@ def _post(p):
             raise RuntimeError("That account was disconnected.")
         path = Path(job["dir"]) / "clips" / clip["file"]
         creator = creators.get(job["creator"]) or dict(creators.DEFAULTS, name="clips")
-        title, cap = clip.get("title") or clip.get("hook") or "Clip", _caption(clip, creator)
+        title, cap = clip.get("title") or clip.get("hook") or "Clip", _caption(clip, creator, job.get("uploader", ""))
+        if accounts.is_zernio(acc):
+            # Zernio posts it: the post stays "posting" until Zernio says it is up (or why not), see _check_zernio
+            rid = zernio.post(acc, path, title, cap + ("\n\n#Shorts" if acc["platform"] == "youtube" else ""), creator["privacy"],
+                              clip.get("hashtags", []), f"{p['id']}-{p.get('round', 0)}", p.setdefault("zn", {}), _save)
+            p.update(status="posting", processing=True, via="zernio", uploaded_at=time.time(), remote_id=rid, url="", error=None)
+            _save()
+            _mirror(p)
+            return
         if acc["platform"] == "youtube":
             # the language the captions are in (Hinglish counts as Hindi), and when it was streamed or recorded
             lang = ((job.get("options") or {}).get("cap_lang") or (clip.get("heard") or {}).get("lang") or job.get("lang") or "")[:2]
@@ -219,7 +253,8 @@ def _post(p):
             p.update(status="posted", posted_at=time.time(), remote_id=rid, url=url, error=None)
             creators.log(p["creator"], f"{'Sent to the TikTok drafts of' if p.get('draft') else 'Posted to'} {acc['name']}: {title}")
     except Exception as e:  # noqa: BLE001
-        if "spam_risk_too_many_pending_share" in str(e) and p.get("waited", 0) < 8:
+        ours = not accounts.is_zernio(acc)      # the waits below are about PeakCut's own apps: a Zernio error never sets them off
+        if ours and "spam_risk_too_many_pending_share" in str(e) and p.get("waited", 0) < 8:
             # TikTok holds at most five unposted drafts a day for one account: this one waits its turn
             p["waited"] = p.get("waited", 0) + 1
             p.update(status="scheduled", due_at=time.time() + 6 * 3600,
@@ -227,7 +262,7 @@ def _post(p):
             _save()
             _mirror(p)
             return
-        if ("quotaExceeded" in str(e) or "dailyLimitExceeded" in str(e)):
+        if ours and ("quotaExceeded" in str(e) or "dailyLimitExceeded" in str(e)):
             # the app's own daily allowance from Google (every channel together) is used up: every YouTube post waits
             # until it resets (midnight Pacific time), then goes out in order. Nothing fails.
             _yt_pause[0] = _pacific_midnight()
@@ -236,7 +271,7 @@ def _post(p):
             _save()
             _mirror(p)
             return
-        if ("uploadLimitExceeded" in str(e) or "exceeded the number of videos" in str(e)) and p.get("waited", 0) < 3:
+        if ours and ("uploadLimitExceeded" in str(e) or "exceeded the number of videos" in str(e)) and p.get("waited", 0) < 3:
             # YouTube's own limit on how many videos this channel may upload in a day: trying again in 10 minutes
             # only fails again, so this clip waits for tomorrow (up to three days), and the card says why.
             p["waited"] = p.get("waited", 0) + 1
@@ -308,7 +343,7 @@ def check_gone(days=14):
     """Every few hours: YouTube posts from the last two weeks that YouTube no longer has (deleted on the channel, or
     taken down) stop showing as posted, and say what happened."""
     recent = [p for p in list(_posts) if p.get("platform") == "youtube" and p["status"] == "posted" and p.get("remote_id")
-              and p.get("user") and time.time() - float(p.get("posted_at") or 0) < days * 86400]
+              and p.get("user") and p.get("via") != "zernio" and time.time() - float(p.get("posted_at") or 0) < days * 86400]
     changed = False
     for uid in {p["user"] for p in recent}:
         try:
@@ -331,7 +366,71 @@ def check_gone(days=14):
         _save()
 
 
+def _check_zernio(waiting):
+    """Posts handed to Zernio become posted (with their link) or failed (with Zernio's reason). Asked every 20 seconds
+    for the first ten minutes, then every five: TikTok can take hours, and every person's posts share this loop."""
+    changed = False
+    for p in waiting:
+        now = time.time()
+        if now < p.get("next_check", 0):
+            continue
+        try:
+            with ctx.as_user(p["user"]):
+                what, info = zernio.check(p)
+                if what == "posted":
+                    p.update(status="posted", processing=False, posted_at=time.time(), url=info, error=None)
+                    creators.log(p["creator"], f"Posted to {p['account_name']} through Zernio: {p.get('title', '')}")
+                elif what == "failed":
+                    p.update(status="failed", processing=False, error=info)
+                    creators.log(p["creator"], f"Post failed on {p['account_name']}: {info}")
+                    alerts.notify(f"post failed on {p['account_name']} ({p.get('title', '')}): {info}", kind="post")
+                else:
+                    if now - p.get("uploaded_at", now) > 600:
+                        p["next_check"] = now + 300
+                    continue
+                p.pop("next_check", None)
+                _mirror(p)
+                changed = True
+        except Exception:  # noqa: BLE001 - asked again in 20 seconds
+            pass
+    if changed:
+        _save()
+
+
+LINK_WAIT = 3 * 86400
+
+
+def _zernio_links():
+    """A network can call a post published before it has a link for it (TikTok does): those keep being asked about
+    until the link is there, every minute at first and every half hour after that, for three days."""
+    changed, now = False, time.time()
+    for p in list(_posts):
+        since = now - float(p.get("posted_at") or 0)
+        if p.get("via") == "zernio" and p.get("url") and p.get("user") and zernio._link(p["platform"], p["url"]) not in ("", p["url"]):
+            p["url"] = zernio._link(p["platform"], p["url"])        # posted before YouTube links pointed at the Short
+            with ctx.as_user(p["user"]):
+                _mirror(p)
+            changed = True
+        if p.get("via") != "zernio" or p["status"] != "posted" or p.get("url") or not p.get("remote_id") or not p.get("user") \
+                or since > LINK_WAIT or now < p.get("next_check", 0):
+            continue
+        p["next_check"] = now + (60 if since < 900 else 1800)
+        try:
+            with ctx.as_user(p["user"]):
+                what, info = zernio.check(p)
+                if what == "posted" and info:
+                    p["url"] = info
+                    p.pop("next_check", None)
+                    _mirror(p)
+                    changed = True
+        except Exception:  # noqa: BLE001 - asked again later
+            pass
+    if changed:
+        _save()
+
+
 def check_processing():
+    _zernio_links()
     if time.time() - _gone_at[0] > GONE_CHECK:
         _gone_at[0] = time.time()
         try:
@@ -340,6 +439,8 @@ def check_processing():
             pass
     """YouTube uploads still being processed: posted once YouTube is done, failed if it turned them down."""
     waiting = [p for p in list(_posts) if p["status"] == "posting" and p.get("processing") and p.get("user")]
+    _check_zernio([p for p in waiting if p.get("via") == "zernio"])
+    waiting = [p for p in waiting if p.get("via") != "zernio"]
     for uid in {p["user"] for p in waiting}:
         try:
             with ctx.as_user(uid):
@@ -374,6 +475,7 @@ def check_processing():
 
 
 def _stats_for(recent):
+    recent = [p for p in recent if p.get("via") != "zernio"]      # Zernio posts: their numbers are on zernio.com
     for aid in {p["account"] for p in recent if p["platform"] == "youtube"}:
         acc = accounts.get(aid)
         if acc:
@@ -416,7 +518,9 @@ def retry(pid):
         p = next((p for p in _mine() if p["id"] == pid), None)
         if not p or p["status"] not in ("failed", "cancelled"):
             raise ValueError("Only failed or cancelled posts can be retried.")
-        p.update(status="scheduled", due_at=time.time(), tries=0, error=None)
+        # a new round: Zernio then takes it as a new post, not a resend of the one that failed
+        p.update(status="scheduled", due_at=time.time(), tries=0, error=None, round=p.get("round", 0) + 1)
+        p.pop("next_check", None)
         _save()
     _mirror(p)
 
@@ -457,7 +561,7 @@ def posted() -> int:
 
 def _row(p, names) -> dict:
     """One post as the schedule shows it: never the owner's id, plus the clip's cover picture when it still exists."""
-    r = {k: v for k, v in p.items() if k not in ("user", "remote_id", "tries", "waited")}
+    r = {k: v for k, v in p.items() if k not in ("user", "remote_id", "tries", "waited", "zn")}
     r["creator_name"] = names.get(p.get("creator"), "")
     r["at"] = p.get("posted_at") if p["status"] == "posted" and p.get("posted_at") else p["due_at"]
     job = jobs.get(p["job"])

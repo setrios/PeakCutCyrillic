@@ -214,7 +214,7 @@ with ctx.as_user(u.id):
         accounts.threads_upload(accounts.get("th_17841405793187218"), clip, "t", "job1")
     except RuntimeError as e:
         err = str(e)
-    check("Threads: on a computer without a public https address, it says why", "public https address" in err, err)
+    check("Threads: on a computer without a public https address, it says why and offers Zernio", "public https address" in err and "Zernio" in err, err)
     config.PUBLIC_URL = "https://peakcut.example"
     a = accounts.get("th_17841405793187218"); a["token_time"] = 0; accounts._put(a)
     rid, link = accounts.threads_upload(accounts.get("th_17841405793187218"), clip, "x" * 700, "job1")

@@ -35,6 +35,8 @@ def remove_clip_files(job, clip):
     from . import clipstudio
     for name in clipstudio.files_of(clip) + [f"{cid}-raw.mp4"]:      # the Studio's: the plain clip, its song and pictures
         (d / "clips" / Path(str(name)).name).unlink(missing_ok=True)
+    for f in (d / "clips").glob(f"{cid}.after-*.mp4"):              # clips added after it but never saved
+        f.unlink(missing_ok=True)
     src = clip.get("src")
     if src:                                        # the piece of video fetched or recorded just for this clip
         p = Path(src)

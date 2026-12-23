@@ -35,6 +35,7 @@ SPEED = {"slow": 0.5, "fast": 1.5}
 TMAX = 900.0                                       # the finished clip's clock goes this far at most
 IMG_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 IMG_MAX_MB = 15
+AFTER_MAX = 10                                     # other clips joined on after this one
 
 
 def _num(v, lo, hi, d):
@@ -163,6 +164,13 @@ def clean(raw, clip, dur=None) -> dict:
                      "y": round(_num(im.get("y"), -50, 150, 50), 2), "w": round(_num(im.get("w"), 2, 300, 30), 2)})
     if imgs:
         out["images"] = imgs
+    aft = []                                       # other clips played after this one, each a copy kept beside it
+    for x in (raw.get("after") if isinstance(raw.get("after"), list) else [])[:AFTER_MAX]:
+        f = str(x.get("file", "")) if isinstance(x, dict) else ""
+        if re.fullmatch(re.escape(str(clip.get("id", ""))) + r"\.after-[a-f0-9]{10}\.mp4", f):
+            aft.append({"file": f, "title": " ".join(str(x.get("title", "")).split())[:120], "dur": round(_num(x.get("dur"), 0, 3600, 0), 1)})
+    if aft:
+        out["after"] = aft
     own = raw.get("own") if isinstance(raw.get("own"), dict) else None
     if own and round(_num(own.get("vol"), 0, 150, 100)) != 100:      # the clip's own sound, louder or quieter (0: muted)
         out["own"] = {"vol": round(_num(own.get("vol"), 0, 150, 100))}
@@ -174,7 +182,7 @@ def clean(raw, clip, dur=None) -> dict:
     return out
 
 
-SETTINGS = ("music", "sounds", "effects", "look", "cuts", "frame", "own", "texts", "gaps", "range", "over", "words", "hook", "images")
+SETTINGS = ("music", "sounds", "effects", "look", "cuts", "frame", "own", "texts", "gaps", "range", "over", "words", "hook", "images", "after")
 
 
 def shift(clip, d, dur) -> dict:
@@ -279,7 +287,7 @@ def drop_music(job, clip):
 def has_work(clip) -> bool:
     st = clip.get("studio") or {}
     return bool(st.get("music") or st.get("sounds") or st.get("effects") or st.get("look") or st.get("cuts") or st.get("frame") or st.get("own") or st.get("texts")
-                or st.get("gaps") or st.get("range") or st.get("over") or st.get("images"))
+                or st.get("gaps") or st.get("range") or st.get("over") or st.get("images") or st.get("after"))
 
 
 def _dur(f: Path, fallback):
@@ -464,6 +472,9 @@ def apply(job, clip, fresh=False):
         shutil.copyfile(out, b)
     st = clip.get("studio") or {}
     song = music_file(job, clip) if st.get("music") else None
+    for f in d.glob(f"{clip['id']}.after-*.mp4"):         # copies of clips since taken off again
+        if f.name not in {x["file"] for x in st.get("after") or []}:
+            f.unlink(missing_ok=True)
     if not has_work(clip):
         shutil.copyfile(b, out)                      # nothing on it: the plain clip
         return
@@ -519,6 +530,8 @@ def apply(job, clip, fresh=False):
     if r.returncode != 0 or not tmp.is_file():
         tmp.unlink(missing_ok=True)
         raise RuntimeError("Putting the Studio's changes on the clip didn't work. Try again, or take the last change off.")
+    if st.get("after"):
+        _join(d, tmp, [x["file"] for x in st["after"]], size)
     tmp.replace(out)
     if clip.get("cover"):                         # its picture on the cards: from the clip as it is now
         try:
@@ -528,11 +541,44 @@ def apply(job, clip, fresh=False):
             pass
 
 
+def _join(d: Path, first: Path, names: list, size):
+    """The other clips joined on after `first` (which is replaced), all in its size."""
+    files = [first, *(d / n for n in names)]
+    if not all(f.is_file() for f in files):
+        first.unlink(missing_ok=True)
+        raise RuntimeError("A clip added after this one isn't there any more. Take it off the list and add it again.")
+    W, H = size
+    parts = [f"[{i}:v]fps=30,scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v{i}];"
+             f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]" for i in range(len(files))]
+    fc = ";".join(parts) + ";" + "".join(f"[v{i}][a{i}]" for i in range(len(files))) + f"concat=n={len(files)}:v=1:a=1[v][a]"
+    whole = first.with_name(first.stem + ".joined.mp4")
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", *(x for f in files for x in ("-i", str(f))), "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                        "-movflags", "+faststart", str(whole)], capture_output=True, text=True, timeout=1200, creationflags=media.NO_WINDOW)
+    if r.returncode != 0 or not whole.is_file():
+        whole.unlink(missing_ok=True)
+        first.unlink(missing_ok=True)
+        raise RuntimeError("Joining the clips didn't work. Try again, or take the added clip off.")
+    whole.replace(first)
+
+
+def put_after(job, clip, other_job, other) -> dict:
+    """A copy of another finished clip, as it is now, to play after this one. Returns its entry for the list."""
+    import secrets
+    src = _dir(other_job) / Path(str(other.get("file") or "")).name
+    if other.get("status") != "done" or not other.get("file") or not src.is_file():
+        raise ValueError("That clip isn't ready yet. Wait until it's made, then add it.")
+    dst = _dir(job) / f"{clip['id']}.after-{secrets.token_hex(5)}.mp4"
+    shutil.copyfile(src, dst)
+    return {"file": dst.name, "title": other.get("title") or other.get("hook") or "Untitled clip", "dur": round(_dur(dst, 0), 1)}
+
+
 def files_of(clip) -> list:
     """The Studio's own files for a clip (deleted with it)."""
     st = clip.get("studio") or {}
     return ([f"{clip['id']}.base.mp4"] + ([st["music_file"]] if st.get("music_file") else [])
-            + [im["file"] for im in st.get("images") or [] if im.get("file") != "campaign"])
+            + [im["file"] for im in st.get("images") or [] if im.get("file") != "campaign"]
+            + [x["file"] for x in st.get("after") or []])
 
 
 def put_image(job, clip, tmp: Path, name: str) -> str:

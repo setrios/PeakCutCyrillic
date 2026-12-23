@@ -40,9 +40,12 @@ LI_API = "https://api.linkedin.com"
 LI_SCOPES = "openid profile w_member_social"
 TH = "https://graph.threads.com"
 TH_SCOPES = "threads_basic,threads_content_publish"
-# "twitter" is X
+# "twitter" is X: the same name Zernio uses, so a platform means the same thing wherever it appears
 PLATFORM_NAMES = {"youtube": "YouTube", "instagram": "Instagram", "tiktok": "TikTok", "twitter": "X", "linkedin": "LinkedIn",
                   "threads": "Threads"}
+# Accounts that post through Zernio (studio/zernio.py) can also be on these networks. Their "platform" is the name
+# Zernio uses ("twitter" is X).
+ZERNIO_NAMES = {**PLATFORM_NAMES, "twitter": "X", "linkedin": "LinkedIn", "threads": "Threads"}
 
 
 def _dir() -> Path:
@@ -330,8 +333,13 @@ def public_settings() -> dict:
 
 
 # ------------------------------------------------------------------ accounts
+def is_zernio(acc) -> bool:
+    """Does this account post through Zernio, rather than through the platform's own app on this server?"""
+    return bool(acc) and acc.get("via") == "zernio"
+
+
 def _all() -> list:
-    return [a for a in _read("accounts.json", []) if a.get("platform") in PLATFORM_NAMES]
+    return [a for a in _read("accounts.json", []) if a.get("platform") in (ZERNIO_NAMES if is_zernio(a) else PLATFORM_NAMES)]
 
 
 def get(aid):
@@ -339,10 +347,10 @@ def get(aid):
 
 
 def list_accounts() -> list:
-    return [{"id": a["id"], "platform": a["platform"], "label": PLATFORM_NAMES[a["platform"]], "name": a["name"],
-             "added": a["added"], "detail": a.get("detail", ""),
+    return [{"id": a["id"], "platform": a["platform"], "label": ZERNIO_NAMES[a["platform"]], "name": a["name"],
+             "added": a["added"], "detail": a.get("detail", ""), "via": a.get("via", ""),
              # a TikTok account connected before drafts: connected once more, it can be sent drafts
-             **({"reconnect": "video.upload" not in a.get("scopes", "")} if a["platform"] == "tiktok" else {})}
+             **({"reconnect": "video.upload" not in a.get("scopes", "")} if a["platform"] == "tiktok" and not is_zernio(a) else {})}
             for a in _all()]
 
 
@@ -858,7 +866,7 @@ TT_LEVELS = ("PUBLIC_TO_EVERYONE", "FOLLOWER_OF_CREATOR", "MUTUAL_FOLLOW_FRIENDS
 def tiktok_info(aid) -> dict:
     """What TikTok says about an account, for the posting screen: asked fresh every time the screen opens."""
     acc = get(aid)
-    if not acc or acc.get("platform") != "tiktok":
+    if not acc or acc.get("platform") != "tiktok" or is_zernio(acc):
         raise ValueError("That TikTok account isn't connected.")
     d = _tiktok_creator(acc)
     return {"nickname": d.get("creator_nickname") or acc["name"], "username": d.get("creator_username") or "",
@@ -1182,7 +1190,7 @@ def threads_upload(acc, path: Path, text: str, job_id: str):
     """A video post on Threads. Threads fetches the clip itself, from a one-hour signed link to this server."""
     if not _public_link_ok():
         raise RuntimeError("Threads fetches the clip from this server, so PeakCut needs a public https address "
-                           "(PEAKCUT_PUBLIC_URL).")
+                           "(PEAKCUT_PUBLIC_URL). Or post to Threads through Zernio.")
     auth = {"Authorization": f"Bearer {_th_token(acc)}"}
     uid = acc["user_id"]
     box = _check(httpx.post(f"{TH}/v1.0/{uid}/threads", data={"media_type": "VIDEO", "video_url": clip_link(job_id, path.name),

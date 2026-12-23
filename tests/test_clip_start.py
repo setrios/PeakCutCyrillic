@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, ".")
 WORK = Path(tempfile.mkdtemp(prefix="pc-clipstart-"))
 os.environ.update(PEAKCUT_DATA=str(WORK), DATABASE_URL="", PEAKCUT_ACCOUNTS="0")
-from studio import config, media, render, split  # noqa: E402
+from studio import config, media, render, split, track  # noqa: E402
 
 fails = []
 FPS = config.OUT_FPS
@@ -47,6 +47,7 @@ for name, chain in chains.items():
     check(f"{name}: the picture is not moved by itself", "STARTPTS" not in chain)
     check(f"{name}: the frame rate counts from the clip's first moment", chain.count("fps="), chain.count(render.RATE))
 check("podcast split: the same", split.graph(PLAN).split(",")[0], f"[0:v]fps={FPS}:start_time=0")
+check("following the speaker: the same", track.graph({"fps": FPS, "w": 1280, "h": 720, "cw": 404, "xs": [400.0] * 90}).split(",")[0], f"[0:v]fps={FPS}:start_time=0")
 
 # ---- opening a video: the sound and the picture are cut at the same moment
 seek, pic, snd = media.open_at(30.0, 5.0)
@@ -99,10 +100,10 @@ with ThreadPoolExecutor(4) as ex:
 render._hw_ok.update({e[0]: False for e in render.HW_ENCODERS})       # the same encoder everywhere
 
 
-def made(src, start, dur, pieces=1):
-    name = f"{src.stem}{src.suffix[1:]}-{start}-{pieces}".replace(".", "_")
+def made(src, start, dur, pieces=1, layout="crop"):
+    name = f"{src.stem}{src.suffix[1:]}-{start}-{pieces}-{layout}".replace(".", "_")
     render.spare_pieces = lambda: pieces
-    got = render.render_clip(src, WORK, name, {"start": start, "end": start + dur, "hook": "", "layout": "crop", "captions": False}, [], 320, 180)
+    got = render.render_clip(src, WORK, name, {"start": start, "end": start + dur, "hook": "", "layout": layout, "captions": False}, [], 320, 180)
     return marks(WORK / got["file"])
 
 
@@ -124,6 +125,14 @@ for (src, start, dur, *p), (flashes, beeps, n) in results:
 
 flashes, beeps, n = made(HOLE, 18.2, 12.0)                            # flashes at 20, 25, 30; the hole lies between
 check("a hole in the sound does not pull the rest of it forward", worst(flashes, beeps), lambda d: d <= FRAME + 0.015)
+
+# ---- the frame that follows the speaker: in step too, from a cut just after a keyframe (nobody is in it: it stays in the middle)
+used = []
+real_graph = track.graph
+track.graph = lambda *a: used.append(1) or real_graph(*a)
+flashes, beeps, n = made(TS2, 13.1, 9.0, layout="track")
+check("following the speaker: every flash is on its beep", (len(used), worst(flashes, beeps)), lambda x: x[0] == 1 and x[1] <= FRAME + 0.015)
+check("...where the cut puts it, in full length", (flashes[:1], n), lambda x: x[0] and abs(x[0][0] - 1.9) <= FRAME + 0.005 and x[1] == int(9.0 * FPS))
 
 # ---- the podcast split reads the same frames the render draws
 img = list(split._read(TS2, 13.1, 4.0, "", 32, 32, FPS, []))

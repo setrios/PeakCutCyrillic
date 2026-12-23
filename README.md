@@ -11,7 +11,21 @@ Paste a YouTube, Twitch or Kick link (or upload a file) and PeakCut finds the mo
 9:16, adds word-by-word captions and a hook, and can post them to your connected accounts. It can also record a
 creator's live stream and clip the highlights while the stream is still running.
 
-If PeakCut helps you, you can [support my project](https://haziqqasmi.com/membership).
+## Sponsors
+
+PeakCut is free and open source. Thank you to our sponsors for helping keep it that way.
+
+<a href="https://zernio.link/haziq-qasmi"><img src="web/brand/sponsor-zernio.png" alt="Zernio, PeakCut's official sponsor: one key posts your PeakCut clips to every platform" width="880"></a>
+
+**[Zernio](https://zernio.link/haziq-qasmi), official sponsor.** One API for posting to YouTube, Instagram, TikTok, X,
+LinkedIn and Threads. It is the recommended way to post from PeakCut: [set it up](#posting-your-clips).
+
+<a href="https://haziqqasmi.com/sponsor/peakcut"><img src="web/brand/sponsor-you.png" alt="Your logo here: become a sponsor of PeakCut" width="880"></a>
+
+**[Become a sponsor](https://haziqqasmi.com/sponsor/peakcut)**, or [support PeakCut](https://haziqqasmi.com/membership) with
+any amount: it helps keep PeakCut free, running and updated.
+
+<sub>The Zernio links on this page are referral links: signing up through them supports PeakCut.</sub>
 
 ## This repository or peakcut.live
 
@@ -24,9 +38,9 @@ This repository is the free, open-source PeakCut: you run it yourself and bring 
 | Setup | Python, ffmpeg and a terminal | None: sign in and paste a link |
 | AI | Your own key from an AI service | Included |
 | Live recording | Only while your computer is on | On PeakCut's servers: your computer can be off |
-| Posting to YouTube and TikTok | Make your own developer apps first | Connect your account in one click |
+| Posting to YouTube and TikTok | Paste one [Zernio][zernio] key, or make your own developer apps | Connect your account in one click |
 | YouTube links YouTube blocks | Download the video and upload it | Extra routes that get the video for you |
-| Newest features | Added here later, and not all of them | First, like the "follow the speaker" layout |
+| Newest features | Added here later, and not all of them | First |
 | Updates | Update now in the dashboard | Always the latest version |
 
 Found PeakCut through GitHub and just want clips? [peakcut.live](https://peakcut.live) is the quickest way.
@@ -44,11 +58,18 @@ Get the open-source version only from this repository: forks and copies linked e
 ## What it does
 
 - **Clips from any video.** Transcribes the audio, asks an AI which moments would hold a stranger's attention, and
-  renders each one with captions in one of three styles.
+  renders each one with captions in one of 23 ready-made styles, or a style of your own. Let it decide how many clips,
+  how long and how good, or set that yourself, and tell the AI in your own words what to look for.
+- **Layouts for every video.** Fill the screen, split two people, game with the facecam on top, or follow the speaker.
+- **Fix it by hand.** Mark a part of the video to clip it yourself, re-trim a clip in seconds, or open it in the Studio
+  for cuts, text and music.
 - **Live clipping.** Records a stream into a rolling buffer and clips as it happens, using loudness, chat activity
-  and the transcript.
+  and the transcript. Clip any part from the live timeline, or pause the AI while the stream keeps recording.
+- **Several languages.** Hears English, Arabic and Russian. Captions can be translated into other languages, with fonts
+  for Urdu, Hindi, Cyrillic and Vietnamese.
 - **Workspaces per creator.** Channels, clip settings, posting rules and an activity log for each creator you clip.
-- **Posting.** Connect YouTube, Instagram, TikTok, X, LinkedIn and Threads with your own developer apps, then queue or auto-post finished clips, with spacing and daily caps (see
+- **Posting.** Paste one [Zernio][zernio] key to post to YouTube, Instagram, TikTok, X, LinkedIn and Threads, or use
+  your own developer apps. Then queue or auto-post finished clips, with spacing and daily caps (see
   [Posting your clips](#posting-your-clips)).
 - **No sign-in on your own computer.** It opens straight into the dashboard. On a shared server, switch accounts on
   (`PEAKCUT_ACCOUNTS=1`) for email or Google sign-in and an admin dashboard.
@@ -109,6 +130,9 @@ The first start downloads the speech model by itself (about 480 MB, once).
 Open http://127.0.0.1:8765. There is no sign-in: it opens straight into the dashboard. Open the **AI** page (the AI card at the bottom of the sidebar), choose
 your AI service, paste your key and press **Save and test** (see [Choose your AI](#choose-your-ai)).
 
+No computer to install it on? On GitHub, choose **Code → Codespaces → Create codespace**: it sets itself up and offers to
+open PeakCut in your browser. Keep port 8765 **Private** there: PeakCut has no sign-in of its own unless you turn it on.
+
 ## Choose your AI
 
 PeakCut needs a chat model that can return JSON. The easy way is in the dashboard: the **AI** page. Pick the
@@ -119,9 +143,12 @@ If you prefer a file (or run a server), the same three things can go in `.env`. 
 
 ```ini
 PEAKCUT_AI_PROVIDER=gemini
-PEAKCUT_AI_MODELS=gemini-2.5-flash
+PEAKCUT_AI_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite
 PEAKCUT_AI_KEY=your-key-here
 ```
+
+**Which Gemini model.** Older models may be refused for new keys: on the **AI** page, press **Find models** to see what
+yours can use.
 
 | `PEAKCUT_AI_PROVIDER` | Service | Where to get a key |
 |---|---|---|
@@ -142,7 +169,7 @@ PEAKCUT_AI_KEY=your-key-here
 - `PEAKCUT_AI_MODELS` is the model id exactly as the service names it. Model names change often, so check the
   service's current list. Several ids separated by commas are tried in order, which gives you a fallback.
 - A fast, inexpensive model is the right choice. A one-hour video is read in about four requests.
-- You pay the AI service directly for what you use. The **AI usage** page in the app shows how many requests and
+- You pay the AI service directly for what you use. The **AI** page in the app shows how many requests and
   tokens each video took.
 - Speech to text does not use the AI service. It runs on your own machine, so audio never leaves it.
 
@@ -158,9 +185,11 @@ back into English. Captions on the clips are in English.
 
 Add the **Russian / Ukrainian** speech model the same way (about 490 MB). One model hears both languages, and
 speakers who switch between them in the middle of a video. Captions, the heading, titles, descriptions and hashtags
-stay in the language that was spoken, in Cyrillic letters (the caption fonts have Latin letters only, so Cyrillic is
-drawn in Montserrat and Oswald). To get the captions in English instead, pick English as the captions' language
-when adding a video or on a creator's page.
+stay in the language that was spoken, in Cyrillic letters. A caption font without Cyrillic letters is swapped for the
+closest one that has them (Montserrat, Oswald or Russo One), for Cyrillic text only. To get the captions in English
+instead, pick English as the captions' language when adding a video or on a creator's page. On a live stream, saying
+"клипни", "клипайте", "заклипайте" and the like works like "clip it". "Клип" on its own does not, since it can mean a
+music video.
 
 ## Settings
 
@@ -174,14 +203,49 @@ Everything is set through environment variables, normally in a `.env` file next 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: Sign in with Google, and connecting YouTube |
 | `PEAKCUT_SMTP_*`, `PEAKCUT_MAIL_FROM` | Optional: confirmation and password emails |
 | `PEAKCUT_DATA` | Where videos, clips and the database are kept (default `./data`) |
+| `ZERNIO_API_KEY` | Post through Zernio with one key (see [Posting your clips](#posting-your-clips)) |
 
 `.env`, the `secrets/` folder and all user data are ignored by git. Keep keys there, never in the code.
 
 ## Posting your clips
 
-PeakCut can post finished clips for you, by hand, on a schedule, or by itself as they are made. Register your own app
-with each network once, and people connect their accounts with one click. In **Settings → Connected apps**, press
-**Set up** on each and follow the steps shown, or put the keys in `.env` (see [`.env.example`](.env.example) and
+PeakCut can post finished clips for you, by hand, on a schedule, or by itself as they are made. There are two ways to
+set it up. Both stay available, and you can use them side by side.
+
+### Recommended: Zernio, one key for six networks
+
+[Zernio][zernio], PeakCut's sponsor, posts to YouTube, Instagram, TikTok, X, LinkedIn and Threads through one API
+key, so you don't have to register a developer app with each network.
+
+1. [Get a free key from Zernio][zernio]: make an account (free for 2 social accounts, no card needed) and connect the social accounts you want to post to there.
+2. On Zernio's **API keys** page, create a key and copy it. Zernio shows it only once.
+3. In PeakCut, open **Settings → Connected apps**, paste it on the Zernio card and press **Connect**. PeakCut checks
+   the key with Zernio and lists your Zernio accounts. Accounts you add or remove on Zernio later show up in PeakCut by themselves.
+
+From then on, Zernio accounts can be picked like any other: when posting a clip, on the Schedule, and for a
+streamer's or campaign's auto-post. PeakCut uploads the clip to Zernio, Zernio posts it, and the post shows as
+Posted with its link once it is up (or Failed, with Zernio's reason). Views are not tracked for Zernio posts; see
+them in Zernio.
+
+Good to know:
+
+- The key is checked when you save it, kept in your own data folder, and never shown again (only its last four
+  characters). With sign-in switched on, each person pastes their own key and only sees their own accounts.
+- On your own computer (sign-in off) you can put the key in `.env` instead: `ZERNIO_API_KEY=...` (or
+  `ZERNIO_API_KEY_FILE` pointing to a file with it). On a shared site the `.env` key is ignored, so nobody can post
+  to your accounts.
+- Zernio is a separate service with its own pricing, which can change; see [Zernio][zernio]. Posts to X go
+  through X's paid API, so Zernio passes X's per-post charge on. PeakCut itself stays free, and Zernio is never
+  required.
+- `PEAKCUT_ZERNIO=0` hides the Zernio option. `ZERNIO_LINK` sets where the Zernio links in the app go.
+- AI agents: [skills/zernio-posting/SKILL.md](skills/zernio-posting/SKILL.md) tells an agent how to post PeakCut
+  clips through Zernio.
+
+### Alternative: your own developer apps
+
+If you would rather not use a service in between, register your own app with each network once, and people connect
+their accounts with one click. In **Settings → Connected apps**, under **Or use your own apps**, press **Set up** on
+each and follow the steps shown, or put the keys in `.env` (see [`.env.example`](.env.example) and
 [DEPLOY.md](DEPLOY.md#connecting-youtube-instagram-and-tiktok)):
 
 | Network | Where to make the app | Keys in `.env` |
@@ -196,6 +260,23 @@ with each network once, and people connect their accounts with one click. In **S
 Until each network reviews your app, uploads may stay private and only test accounts can connect. Instagram and
 Threads fetch each clip from your server, so they need PeakCut on a public https address. LinkedIn sign-ins last
 60 days; PeakCut shows the date, then you press Connect again.
+
+## Gaming streams: the facecam
+
+For a streamer with a webcam on screen, choose the **Gameplay + facecam** layout in your style (**Styles**). The game then
+fills the whole vertical clip and the streamer's webcam is cut out of the stream and placed over it, so viewers see
+the play and the reaction at once.
+
+PeakCut finds the webcam by itself, wherever the streamer put it: any corner, halfway down either side, along the top
+or bottom, with a margin round it, or a phone held upright. When no webcam is found, the game simply fills the screen.
+
+By default the webcam sits flush against the left edge, 500 px down the 1080x1920 clip (a little above the middle),
+380 px wide. That spot is clear of the like, comment and share buttons down the right side of Shorts, Reels and
+TikTok, of the account name and description along the bottom and the search icon at the top right, of the heading
+and the captions, and of the game's main character, who is usually in the middle. A narrow webcam (a phone held
+upright) is kept to at most 300 px tall and gets narrower instead, still against the left edge. To put it somewhere
+else, set `PEAKCUT_CAM_X` and `PEAKCUT_CAM_Y` in `.env` (its top-left corner, in pixels of the clip); if it then sits
+where the heading is, the heading moves below it.
 
 ## Admins
 
@@ -221,8 +302,9 @@ python -m studio.admin grant you@example.com
 
 Video work is done with `ffmpeg` and `yt-dlp`. Speech is transcribed with `sherpa-onnx` and NVIDIA's Parakeet
 models (English; Russian and Ukrainian) and FastConformer Arabic model, all released by NVIDIA under the Creative
-Commons Attribution 4.0 licence (CC-BY-4.0). Russian and Ukrainian captions use the Montserrat and Oswald fonts
-(SIL Open Font License). The Arabic model was converted for sherpa-onnx with `tools/export_arabic_model.py`.
+Commons Attribution 4.0 licence (CC-BY-4.0). The Arabic model was converted for sherpa-onnx with
+`tools/export_arabic_model.py`. Montserrat, Oswald and Russo One are under the SIL Open Font License
+(`studio/fonts/OFL-*.txt`).
 Data is kept per user: accounts in the database (SQLite on your own computer, PostgreSQL on a server), videos and
 clips in each user's own folder. [AGENTS.md](AGENTS.md) is a short map of the code for contributors and AI coding
 assistants.
@@ -239,7 +321,13 @@ until there is room. (`PEAKCUT_DATA` in `.env` still works and takes priority.)
 
 With a git install, press **Update now** on the notice in the dashboard, or switch on **Settings, Updates, Update
 automatically** (off by default). It waits until nothing is recording or being made, and keeps the old version if the
-new one can't start. To do it by hand instead:
+new one can't start.
+
+Changed PeakCut's code yourself? It still updates. Your changes are saved first in `data/my-changes`, then put back on
+top of the new version. If they don't fit, or PeakCut can't start with them, it runs the new version without them and
+the dashboard tells you where they are. Commits of your own on `main` come back as plain edits (the commits themselves
+stay in git under `refs/peakcut/my-changes`), so keep bigger work on a branch of its own: PeakCut never updates a
+folder that is on another branch. New files you added are left alone.
 
 PeakCut checks GitHub once a minute while it runs. When a newer version is out, the dashboard shows a notice
 within a minute or two (no restart needed), with what changed
@@ -292,7 +380,10 @@ post, and for following the terms of the sites you fetch from and post to.
 
 ## Licence
 
-[MIT](LICENSE). Caption fonts in `studio/fonts/` (Anton, Archivo Black, Poppins) are under the SIL Open Font
-License; the licence texts are in the same folder.
+[MIT](LICENSE). Caption fonts in `studio/fonts/` are under the SIL Open Font License, except Luckiest Guy (Apache
+2.0); the licence texts are in the same folder.
 
 The licence covers the code, not the PeakCut name or logo: see [TRADEMARKS.md](TRADEMARKS.md).
+
+<!-- Zernio's sponsor link, used by every Zernio link above. The app uses the same link (ZERNIO_LINK in studio/config.py). -->
+[zernio]: https://zernio.link/haziq-qasmi

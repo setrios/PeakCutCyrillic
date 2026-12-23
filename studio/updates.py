@@ -12,8 +12,12 @@ sent. The owner sees a notice in the dashboard within a minute or two, with no r
     PEAKCUT_UPDATE_CHECK=0  never look
 
 The owner can also update from the dashboard (**Update now**), or switch on **Update automatically** (off by default).
-Updating is `git pull`, then the requirements if they changed, then PeakCut starts itself again. It only happens while
-nothing is recording or making clips, and if the new version can't start, the old one is put back."""
+Updating fetches the new version, then the requirements if they changed, then PeakCut starts itself again. It only
+happens while nothing is recording or making clips, and if the new version can't start, the old one is put back.
+
+Someone who changed PeakCut's own files is still updated. Their changes are saved first (data/my-changes, and a git
+ref under refs/peakcut), then put back on top of the new version. If they no longer fit, or PeakCut can't start with
+them, the new version runs without them and the dashboard says where they are."""
 import json
 import os
 import re
@@ -141,7 +145,7 @@ def check(force: bool = False):
             except Exception:  # noqa: BLE001
                 _state["notes"] = None
         got = _state["notes"]
-        if got and got[0] == 0:
+        if got and got[0] == 0 or not got and _has(top):
             _state["result"] = None          # this copy has its own newer commits: nothing to fetch
             return None
         _state["result"] = {"current": here[:7], "latest": top[:7], "behind": got[0] if got else None,
@@ -149,6 +153,15 @@ def check(force: bool = False):
                             # the new files are already in the folder (git pull was run): only a restart is left
                             "restart": on_disk == top}
         return _state["result"]
+
+
+def _has(commit: str) -> bool:
+    """Is that version already in this copy, under commits of its own (which GitHub knows nothing about)?"""
+    try:
+        return RUNNING == current() and subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=config.ROOT,
+                                                       capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def latest():
@@ -220,7 +233,7 @@ def updated():
     """The version this copy was updated to in the last week, and when ("since": the one before, for the page)."""
     if not _updated:
         return None
-    return {k: (v[:7] if k == "since" else v) for k, v in _updated.items()}
+    return {**{k: (v[:7] if k == "since" else v) for k, v in _updated.items()}, "mine": _own()}
 
 
 def _git(*args, timeout=300) -> str:
@@ -242,8 +255,6 @@ def can_install():
     try:
         if _git("rev-parse", "--abbrev-ref", "HEAD", timeout=30) != BRANCH:
             return False, f"This folder is on another branch than {BRANCH}, so it is left alone."
-        if _git("status", "--porcelain", "--untracked-files=no", timeout=60):
-            return False, "Files in the PeakCut folder were changed by hand, so updating by itself could lose them."
     except (RuntimeError, OSError, subprocess.SubprocessError):
         return False, "git didn't answer in the PeakCut folder."
     return True, ""
@@ -256,7 +267,14 @@ def state() -> dict:
     ok, why = can_install()
     return {"can": ok, "why": why, "auto": auto_on(), "doing": _inst["doing"], "error": _inst["error"],
             "percent": next((n for start, n in STEPS if _inst["doing"].startswith(start)), 0),
-            "version": (RUNNING or "")[:7]}
+            "version": (RUNNING or "")[:7], "mine": ok and _changed_by_hand()}
+
+
+def _changed_by_hand() -> bool:
+    try:
+        return bool(_git("status", "--porcelain", "--untracked-files=no", timeout=60))
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return False
 
 
 def _starts_ok():
@@ -268,27 +286,119 @@ def _starts_ok():
         raise RuntimeError("The new version did not start, so the one you had was kept.")
 
 
+def _requirements(before: str):
+    """Install what this version needs, if that is not what `before` needed."""
+    if _git("diff", "--name-only", before, "--", "requirements.txt", timeout=60):
+        _inst["doing"] = "Installing what it needs"
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"], cwd=config.ROOT,
+                           capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0:
+            raise RuntimeError("Installing the requirements failed: " + (r.stderr or "").strip()[-200:])
+
+
+def _names(*args) -> list:
+    return [x for x in _git(*args, "-z", timeout=60).split("\0") if x]
+
+
+def _in_way(base: str, target: str) -> list:
+    """Files of someone's own that the new version would write over: the same name, a folder of theirs where a new
+    file goes, or a file of theirs where a new folder goes."""
+    up = lambda x: {x[:i] for i, ch in enumerate(x) if ch == "/"}      # noqa: E731 - the folders a file is in
+    new = {x.lower() for x in _names("diff", "--name-only", "--no-renames", "--diff-filter=A", base, target)}
+    taken = new.union(*(up(x) for x in new))
+    return [x for x in _names("ls-files", "--others") if x.lower() in taken or up(x.lower()) & new]
+
+
+def _save_mine(base: str, target: str):
+    """Keep a copy of everything changed by hand. (the folder it is in, the whole as one git commit, own new files that
+    are in the new version's way). Nothing in the PeakCut folder is touched yet."""
+    try:
+        snap = _git("-c", "user.name=PeakCut", "-c", "user.email=peakcut@localhost", "stash", "create") or _git("rev-parse", "HEAD")
+        stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+        keep = config.DATA_DIR / "my-changes" / stamp
+        keep.mkdir(parents=True)
+        _git("update-ref", f"refs/peakcut/my-changes/{stamp}", snap)        # so git never cleans it away
+        _git("diff", "--binary", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+             "--src-prefix=a/", "--dst-prefix=b/", f"--output={(keep / 'changes.patch').resolve()}", base, snap)
+        in_way = _in_way(base, target)
+        for name in in_way + _names("diff", "--name-only", "--no-renames", "--diff-filter=d", base, snap):
+            src, to = config.ROOT / name, keep / "files" / name
+            if src.is_file():
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, to)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+        raise RuntimeError("Your own changes to PeakCut's files couldn't be saved, so nothing was updated. " + str(e)[-160:])
+    return keep, snap, in_way
+
+
 def _download():
     """Fetch the new version and what it needs. Puts the old one back if anything fails. True when something changed."""
     old = _git("rev-parse", "HEAD", timeout=30)
     _inst["doing"] = "Downloading the new version"
-    _git("pull", "--ff-only", "--quiet")
-    new = _git("rev-parse", "HEAD", timeout=30)
-    if new == old:
-        return new != RUNNING                       # already downloaded earlier: only a restart is left
+    _git("fetch", "--quiet")
+    target = _git("rev-parse", "@{u}", timeout=30)
+    base = _git("merge-base", old, target, timeout=60)
+    if base == target:
+        return old != RUNNING                       # already downloaded earlier: only a restart is left
+    dirty = _changed_by_hand()
+    if not dirty and base == old and not _in_way(base, target):
+        _git("merge", "--ff-only", "--quiet", target)
+        try:
+            _requirements(old)
+            _inst["doing"] = "Checking the new version"
+            _starts_ok()
+        except Exception:
+            _git("reset", "--keep", old)            # back to the version that works; keeps anything changed by hand
+            raise
+        _own_file().unlink(missing_ok=True)
+        return True
+
+    # ---- changed by hand: saved, the new version, then the changes back on top if they fit and PeakCut starts
+    keep, snap, in_way = _save_mine(base, target)
+    patch, kept = keep / "changes.patch", not in_way
     try:
-        if _git("diff", "--name-only", old, new, "--", "requirements.txt", timeout=60):
-            _inst["doing"] = "Installing what it needs"
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"], cwd=config.ROOT,
-                               capture_output=True, text=True, timeout=1800)
-            if r.returncode != 0:
-                raise RuntimeError("Installing the requirements failed: " + (r.stderr or "").strip()[-200:])
-        _inst["doing"] = "Checking the new version"
-        _starts_ok()
+        for name in in_way:
+            (config.ROOT / name).unlink()
+        _git("reset", "--hard", "--quiet", target)
+        try:
+            if patch.stat().st_size:
+                _git("apply", "--3way", "--whitespace=nowarn", str(patch.resolve()))
+            _requirements(snap)
+            _inst["doing"] = "Checking the new version"
+            _starts_ok()
+        except Exception:  # noqa: BLE001 - they clash with the new version, or it can't start with them: without them
+            kept = False
+            _git("reset", "--hard", "--quiet", target)
+            _requirements(snap)
+            _inst["doing"] = "Checking the new version"
+            _starts_ok()
+        _git("reset", "--quiet")                    # their changes stay as plain edits, not half-made commits
     except Exception:
-        _git("reset", "--keep", old)                # back to the version that works; keeps anything changed by hand
+        _git("reset", "--hard", "--quiet", old)     # the new version itself doesn't work here: all as it was
+        _git("read-tree", "-u", "--reset", snap)
+        _git("reset", "--quiet")
+        for name in in_way:
+            (config.ROOT / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(keep / "files" / name, config.ROOT / name)
         raise
+    try:
+        _own_file().write_text(json.dumps({"version": target, "kept": kept, "folder": str(keep)}), encoding="utf-8")
+    except OSError:
+        pass
     return True
+
+
+def _own_file():
+    return config.DATA_DIR / "my-changes.json"
+
+
+def _own():
+    """What the last update did with files changed by hand: {"kept", "folder"}, or None."""
+    try:
+        d = json.loads(_own_file().read_text(encoding="utf-8"))
+        return {"kept": bool(d["kept"]), "folder": str(d["folder"])} if d["version"] == RUNNING else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _restart():
@@ -357,3 +467,21 @@ def start(idle=None):
                 pass
             time.sleep(EVERY)
     threading.Thread(target=loop, daemon=True).start()
+
+
+_stars = {"n": None, "at": 0.0}
+
+
+def stars(fresh: bool = False) -> int | None:
+    """How many people starred PeakCut on GitHub, for the Star button. Asked at most every 2 minutes, and only when
+    the page shows the button (fresh: someone just went to star it, so every 12 seconds); None when GitHub can't be reached (the button then has no number)."""
+    m = re.fullmatch(r"https://github\.com/([\w.\-]+/[\w.\-]+?)/?", config.REPO_URL)
+    if m and time.time() - _stars["at"] > (12 if fresh else 120):
+        _stars["at"] = time.time()
+        try:
+            r = httpx.get(f"https://api.github.com/repos/{m.group(1)}", timeout=6, headers=UA, follow_redirects=True)
+            r.raise_for_status()
+            _stars["n"] = int(r.json()["stargazers_count"])
+        except Exception:  # noqa: BLE001 - no internet, or GitHub's hourly limit: keep the number we had
+            pass
+    return _stars["n"]

@@ -37,6 +37,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/ai.py` | The only code that talks to an AI service, and the AI settings saved from the dashboard (`ai.json` in the data folder) |
 | `studio/brain.py` | The prompts: finding clips, live judging, hooks and titles, caption fixes |
 | `studio/usage.py` | The record of AI calls and tokens shown on the AI usage page |
+| `studio/zernio.py` | Posting through Zernio with one API key: the recommended way to post; own developer apps stay the alternative |
+| `skills/zernio-posting/SKILL.md` | How an AI agent posts PeakCut clips through Zernio |
 | `studio/jobs.py` | The video pipeline and the fair queue |
 | `studio/live.py` | Live recording and clipping |
 | `studio/transcribe.py`, `studio/asr_worker.py` | Speech to text, here or on a second machine, one model per spoken language |
@@ -66,9 +68,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
   from `options["lang"]` (or a creator's `lang`) and is passed to `transcribe.transcribe(..., lang=...)`. A language
   heard by another language's model goes in `fetch_model.ALIASES` (Ukrainian is heard by the `ru` model).
 - **Russian and Ukrainian keep their own words**: they are in `brain.KEEP_LANGS`, so captions, heading and post text
-  stay in the language spoken, in Cyrillic, unless another caption language is picked. The caption fonts have Latin
-  letters only, so Cyrillic is drawn in a twin (`render.cyrillic_twin`: Oswald for Anton and Bebas Neue, Montserrat
-  for the rest).
+  stay in the language spoken, in Cyrillic, unless another caption language is picked. Belarusian and
+  Bulgarian too. A style font without those letters is swapped for a Cyrillic stand-in (`render.CYRILLIC_FOR`).
 - **Deleting a clip or video puts it in the Trash** (`studio/trash.py`); only emptying the Trash removes files.
   A clip in the Trash moves from its video's `clips` to its `trash` list, a whole video moves out of `jobs._jobs`
   into `jobs._trashed`, so nothing else has to skip them. New clip names come from `jobs.last_clip_number`, which

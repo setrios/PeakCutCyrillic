@@ -26,7 +26,7 @@ import asyncio
 import tempfile
 from . import clipstudio
 from . import admin as admins
-from . import campaigns, discover, rising
+from . import campaigns, discover, rising, zernio
 from . import account, campic, load, shortcut, trash, updates
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, templates, transcribe, usage)
@@ -586,6 +586,11 @@ def update_get(request: Request):
     return {**updates.state(), "found": updates.latest()}
 
 
+@app.get("/api/stars")
+def stars_get(fresh: bool = False):
+    return {"stars": updates.stars(fresh)}
+
+
 @app.get("/healthz")
 def healthz(request: Request):
     with db.engine.connect() as c:
@@ -771,7 +776,8 @@ def status(request: Request):
             "youtube": accounts.youtube_ready(), "connect": {p: accounts.can_connect(p) and (accounts.app_open(p) or bool(getattr(me_, "is_admin", False))) for p in accounts.PLATFORM_NAMES}, "open": {p: accounts.can_connect(p) and accounts.app_open(p) for p in accounts.PLATFORM_NAMES}, "max_upload_mb": config.MAX_UPLOAD_MB, "upload_part_mb": config.UPLOAD_PART_MB, "max_batch": config.MAX_ACTIVE_JOBS_PER_USER,
             "styles": {k: v["label"] for k, v in render.STYLES.items()}, "layouts": render.LAYOUTS, "speech": _speech_brief(),
             "cap_langs": brain.CAP_LANGS,
-            "waiting_posts": posting.waiting(), "posted_posts": posting.posted(), "release": config.RELEASE}
+            "waiting_posts": posting.waiting(), "posted_posts": posting.posted(), "release": config.RELEASE, "news_always": config.NEWS_ALWAYS,
+            "zernio": config.ZERNIO_ON}
 
 
 def _speech_brief() -> dict:
@@ -1609,6 +1615,18 @@ async def studio_image(jid: str, cid: str, file: UploadFile = File(...)):
     finally:
         tmp.unlink(missing_ok=True)
     return {"file": name}
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/studio/after")
+def studio_after(jid: str, cid: str, body: dict = Body(default={})):
+    """Another of your clips, to play after this one: a copy is kept beside this clip."""
+    _throttle("studioafter:" + ctx.uid(), 40, 600)
+    job, clip = _clip_or_404(jid, cid)
+    other_job, other = _clip_or_404(str((body or {}).get("job", "")), str((body or {}).get("clip", "")))
+    try:
+        return clipstudio.put_after(job, clip, other_job, other)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/jobs/{jid}/clips/{cid}/campaign-logo")
@@ -2650,6 +2668,7 @@ def put_settings(body: dict = Body(...)):
 
 @app.get("/api/accounts")
 def list_accounts():
+    zernio.fresh()          # accounts added or removed on zernio.com show up without pressing anything
     return accounts.list_accounts()
 
 
@@ -2669,6 +2688,36 @@ def tiktok_account(aid: str):
 def remove_account(aid: str):
     accounts.remove(aid)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- Zernio: optional posting with one API key
+# Each person's own key, checked with Zernio before it is kept. The key is never sent back: only that one is saved.
+@app.get("/api/zernio")
+def zernio_get():
+    zernio.fresh()
+    return zernio.status()
+
+
+@app.put("/api/zernio")
+def zernio_put(body: dict = Body(...)):
+    try:
+        return zernio.save_key(str(body.get("key") or ""))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/zernio/sync")
+def zernio_sync():
+    try:
+        return zernio.sync()
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/zernio")
+def zernio_delete():
+    zernio.forget()
+    return zernio.status()
 
 
 # ---------------------------------------------------------------- connecting YouTube, Instagram, TikTok, X, LinkedIn and Threads

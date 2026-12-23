@@ -8,6 +8,9 @@ _REPORT = re.compile(r"[;.]?\s*please report this issue on.*", re.I | re.S)
 _PREFIX = re.compile(r"^\s*ERROR:\s*(?:\[[^\]]*\]\s*(?:[\w-]+:\s*)?)?")
 NO_FORMATS = ("The site didn't hand over this video's picture and sound. If it's a live stream that has only just "
               "started or ended, try again in a few minutes.")
+_NO_PICTURE = re.compile(r"requested format is not available|only images are available", re.I)
+NO_PICTURE = ("YouTube wouldn't hand over this video's picture and sound. Update PeakCut (Settings, then Updates), close it, "
+              "start it again and press Retry. If it still happens, download the video yourself and upload the file here.")
 _COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 _UPLOAD = " If it keeps happening, download the video yourself and upload the file here."
 # What a failed download really means, said so that anyone understands it. The number stays in, for bug reports.
@@ -52,6 +55,8 @@ def friendly(e, limit=600) -> str:
     why = download_reason(s)
     if why:
         return why
+    if _NO_PICTURE.search(s):
+        return NO_PICTURE[-limit:]
     if _NO_FORMATS.search(s):
         return NO_FORMATS[-limit:]
     s = _PREFIX.sub("", _REPORT.sub("", s)).strip() or s

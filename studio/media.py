@@ -44,7 +44,7 @@ def _yt(url, work):
         return work({})
     check_youtube(url)
     now = time.time()
-    tried = 0
+    tried, missing = 0, None
     for name, extra in _routes():
         if _ROUTE_REFUSED.get(name, 0) > now:
             continue
@@ -58,12 +58,17 @@ def _yt(url, work):
                 time.sleep(3)
                 got = work(extra)
         except Exception as e:  # noqa: BLE001
+            if _NO_PICTURE.search(str(e)):       # answered, but without this video's formats: another way may have them
+                missing = missing or e
+                continue
             if _BOT_CHECK.search(str(e)) or _DATA_REFUSED.search(str(e)) or (extra.get("proxy") and _PROXY_DOWN.search(str(e))):
                 _ROUTE_REFUSED[name] = time.time() + YT_PAUSE
                 continue
             raise
         _ROUTE_LAST = name
         return got
+    if missing:                                  # YouTube isn't refusing us, so other links are still welcome
+        raise missing
     # every way is refused right now: turn YouTube links away for a little while instead of each one waiting to fail
     _yt_refused_until = time.time() + (YT_PAUSE if tried else 60)
     raise YouTubeBlocked(YT_BLOCKED)
@@ -73,6 +78,8 @@ _PROXY_DOWN = re.compile(r"Unable to connect to proxy|ProxyError|Tunnel connecti
 YT_BLOCKED = ("YouTube isn't letting PeakCut download videos right now. Upload the video file instead, or use a "
               "Twitch or Kick link. "
               "YouTube links will be tried again in a few minutes.")
+# YouTube answered but held the video's formats back (its JavaScript check wasn't solved, or this way isn't given them)
+_NO_PICTURE = re.compile(r"Requested format is not available|Only images are available|No video formats found", re.I)
 _BOT_CHECK = re.compile(r"not a bot|confirm you.?re not|sign in to confirm(?! your age)", re.I)
 # YouTube can also hand over the page and then refuse the video itself ("unable to download video data:
 # HTTP Error 403: Forbidden"): that is a refusal too, so the next way is tried
@@ -133,12 +140,25 @@ class _Quiet:
     def error(self, m): pass
 
 
+def _js_runtimes() -> dict:
+    """What solves YouTube's JavaScript check, without which it holds a video's formats back ("Requested format is not
+    available"): the Deno that is installed with PeakCut, else a Deno or Node already on this computer."""
+    import shutil
+    out = {k: {} for k in ("deno", "node") if shutil.which(k)}
+    try:
+        import deno
+        out["deno"] = {"path": str(deno.find_deno_bin())}
+    except Exception:  # noqa: BLE001 - no Deno for this kind of computer
+        pass
+    return out or {"deno": {}}
+
+
 def _ydl(opts):
     import yt_dlp
     # a channel or playlist link is answered as "a list" straight away, never walked video by video
     return yt_dlp.YoutubeDL({"noplaylist": True, "quiet": True, "no_warnings": True, "logger": _Quiet(),
                              "extract_flat": "in_playlist", "playlistend": 1, "socket_timeout": 20,
-                             "concurrent_fragment_downloads": 4,
+                             "concurrent_fragment_downloads": 4, "js_runtimes": _js_runtimes(),
                              # Windows can briefly lock a just-finished file (antivirus, OneDrive), so renaming it
                              # failed with "[WinError 5] Access is denied": the downloader now waits and tries again.
                              "file_access_retries": 10, **opts})
